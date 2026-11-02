@@ -22,6 +22,10 @@ dotnet test --project test/Atc.Kusto.Tests/Atc.Kusto.Tests.csproj --filter "Full
 
 The solution targets .NET 10 (`net10.0`, set in `Directory.Build.props`); the analyzer projects target `netstandard2.0`.
 
+## Documentation
+
+The GitHub wiki is cloned next to this repository, at `../atc-kusto.wiki`. Whenever `README.md` changes, update the matching wiki pages as well, following the wiki's own `CLAUDE.md`. The wiki is a separate repository that is edited directly on its `master` branch, without a feature branch.
+
 ## Architecture Overview
 
 .NET library for executing Kusto (Azure Data Explorer) queries and commands with a handler-based architecture and dependency injection.

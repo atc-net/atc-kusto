@@ -50,6 +50,24 @@ public class AtcKustoOptions
     public JsonSerializerOptions SerializerOptions { get; internal set; } = KustoJsonSerializerOptions.CreateDefault();
 
     /// <summary>
+    /// Gets or sets a value indicating whether an empty value in a Kusto <c>string</c> column maps to
+    /// <see langword="null"/> when the property it maps to is a nullable <see cref="string"/>.
+    /// Default is <see langword="false"/>.
+    /// </summary>
+    /// <remarks>
+    /// Kusto's <c>string</c> type has no null, so a missing value arrives as <c>""</c>. This setting applies to
+    /// query, paged and streaming results, including custom mapping that calls <c>ReadObjects</c> or
+    /// <c>ReadObject</c> with these <see cref="SerializerOptions"/>. Non-nullable strings, whitespace, values in
+    /// <c>dynamic</c> columns and ingestion are unchanged. It is off by default because an empty string can be a
+    /// real value. It is stored in <see cref="SerializerOptions"/>, so set it when the connection is registered.
+    /// </remarks>
+    public bool ConvertEmptyNullableStringsToNull
+    {
+        get => KustoNullableStringResults.IsEnabled(SerializerOptions);
+        set => KustoNullableStringResults.Configure(SerializerOptions, value);
+    }
+
+    /// <summary>
     /// Changes the JSON serializer settings of this connection, starting from the defaults.
     /// </summary>
     /// <param name="configure">Changes the settings, e.g. <c>json => json.PropertyNamingPolicy = null</c>.</param>

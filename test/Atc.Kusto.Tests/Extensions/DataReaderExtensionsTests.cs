@@ -15,6 +15,105 @@ public sealed class DataReaderExtensionsTests
         string Name,
         DateOnly EventDate);
 
+    public record NullableStringTestObject(
+        [property: System.Text.Json.Serialization.JsonPropertyName("wire_reason")] string? Optional,
+        string Required,
+        NullableStringNestedObject Nested);
+
+    public record NullableStringNestedObject(string? Value);
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReadObjects_Maps_Only_Empty_Nullable_String_Columns_To_Null_When_Enabled(
+        bool enabled)
+    {
+        // Arrange - Kusto has no null string, so a missing value arrives as "".
+        // The nested dynamic value and the non-nullable string must keep their "".
+        var options = new AtcKustoOptions { ConvertEmptyNullableStringsToNull = enabled };
+
+        using var table = new DataTable();
+        table.Columns.Add("wire_reason", typeof(string));
+        table.Columns.Add("Required", typeof(string));
+        table.Columns.Add("Nested", typeof(object));
+        foreach (var value in new object[] { string.Empty, " ", "reason", DBNull.Value })
+        {
+            table.Rows.Add(value, string.Empty, Newtonsoft.Json.Linq.JToken.Parse("""{"value":""}"""));
+        }
+
+        using var reader = table.CreateDataReader();
+
+        // Act
+        var actual = reader.ReadObjects<NullableStringTestObject>(options.SerializerOptions);
+
+        // Assert
+        actual.Select(r => r.Optional).Should().Equal(enabled
+            ? new string?[] { null, " ", "reason", null }
+            : new string?[] { string.Empty, " ", "reason", null });
+        actual.Should().OnlyContain(r => r.Required.Length == 0 && r.Nested.Value == string.Empty);
+    }
+
+    [Fact]
+    public void ReadObject_Maps_An_Empty_Nullable_String_Column_To_Null_When_Enabled()
+    {
+        // Arrange - streaming queries map each row with ReadObject, so it must behave like ReadObjects
+        var options = new AtcKustoOptions { ConvertEmptyNullableStringsToNull = true };
+
+        using var table = new DataTable();
+        table.Columns.Add("wire_reason", typeof(string));
+        table.Columns.Add("Required", typeof(string));
+        table.Columns.Add("Nested", typeof(object));
+        table.Rows.Add(string.Empty, string.Empty, Newtonsoft.Json.Linq.JToken.Parse("""{"value":""}"""));
+
+        using var reader = table.CreateDataReader();
+        reader.Read();
+
+        // Act
+        var actual = reader.ReadObject<NullableStringTestObject>(options.SerializerOptions);
+
+        // Assert
+        actual.Optional.Should().BeNull();
+        actual.Required.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ReadObject_Keeps_An_Empty_String_From_A_Dynamic_Column()
+    {
+        // Arrange - a dynamic column can hold a real empty string, which differs from null
+        var options = new AtcKustoOptions { ConvertEmptyNullableStringsToNull = true };
+
+        using var table = new DataTable();
+        table.Columns.Add("wire_reason", typeof(object));
+        table.Columns.Add("Required", typeof(string));
+        table.Columns.Add("Nested", typeof(object));
+        table.Rows.Add(string.Empty, string.Empty, Newtonsoft.Json.Linq.JToken.Parse("""{"value":null}"""));
+
+        using var reader = table.CreateDataReader();
+        reader.Read();
+
+        // Act
+        var actual = reader.ReadObject<NullableStringTestObject>(options.SerializerOptions);
+
+        // Assert
+        actual.Optional.Should().BeEmpty();
+        actual.Nested.Value.Should().BeNull();
+    }
+
+    [Fact]
+    public void ConvertEmptyNullableStringsToNull_Does_Not_Change_Plain_Json_Deserialization()
+    {
+        // Arrange
+        var options = new AtcKustoOptions { ConvertEmptyNullableStringsToNull = true };
+
+        // Act
+        var actual = JsonSerializer.Deserialize<NullableStringTestObject>(
+            """{"wire_reason":"","required":"","nested":{"value":""}}""",
+            options.SerializerOptions);
+
+        // Assert
+        actual!.Optional.Should().BeEmpty();
+    }
+
     [Fact]
     public void ReadObject_Returns_The_Row_The_Reader_Is_On()
     {

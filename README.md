@@ -204,6 +204,20 @@ builder.Services.ConfigureAzureDataExplorer(options =>
 
 Configure them during registration: System.Text.Json doesn't allow changes once the settings have been used by a query or an ingestion. Named connections can have different settings.
 
+#### Empty strings as null
+
+Kusto's `string` type has no null: a missing value is stored and returned as `""`. Other types, such as `int`, `datetime` and `guid`, return null, so `int?` and `DateTime?` properties get `null`, while a `string?` property gets `""`. To get `null` for those too, turn on `ConvertEmptyNullableStringsToNull`:
+
+```csharp
+builder.Services.ConfigureAzureDataExplorer(options =>
+{
+    // ...
+    options.ConvertEmptyNullableStringsToNull = true;
+});
+```
+
+It only changes values from `string` columns that map to a nullable `string` property, matched by JSON property name (so `[JsonPropertyName]` works). Non-nullable strings, whitespace, values in `dynamic` columns and ingestion are unchanged. It applies to queries, paged queries and streaming queries, including your own mapping with `ReadObjects<T>()` or `ReadObject<T>()` when you pass the connection's `SerializerOptions`. It is off by default because an empty string can be a real value. Like the other serializer settings, set it during registration.
+
 ## Queries
 
 ### Adding a Kusto query

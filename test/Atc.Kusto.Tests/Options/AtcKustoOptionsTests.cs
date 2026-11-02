@@ -39,6 +39,51 @@ public sealed class AtcKustoOptionsTests
     }
 
     [Fact]
+    public void ConvertEmptyNullableStringsToNull_Defaults_To_False()
+        => new AtcKustoOptions().ConvertEmptyNullableStringsToNull.Should().BeFalse();
+
+    [Fact]
+    public void ConvertEmptyNullableStringsToNull_Can_Be_Turned_On_And_Off()
+    {
+        // Arrange
+        var options = new AtcKustoOptions();
+
+        // Act & Assert
+        options.ConvertEmptyNullableStringsToNull = true;
+        options.ConvertEmptyNullableStringsToNull.Should().BeTrue();
+
+        options.ConvertEmptyNullableStringsToNull = false;
+        options.ConvertEmptyNullableStringsToNull.Should().BeFalse();
+    }
+
+    [Fact]
+    public void ConvertEmptyNullableStringsToNull_Is_Kept_When_The_Serializer_Settings_Are_Copied()
+    {
+        // Arrange
+        var options = new AtcKustoOptions { ConvertEmptyNullableStringsToNull = true };
+
+        // Act
+        var copy = new JsonSerializerOptions(options.SerializerOptions);
+
+        // Assert
+        KustoNullableStringResults.IsEnabled(copy).Should().BeTrue();
+    }
+
+    [Fact]
+    public void ConvertEmptyNullableStringsToNull_Cannot_Change_Once_The_Serializer_Settings_Are_Used()
+    {
+        // Arrange
+        var options = new AtcKustoOptions();
+        JsonSerializer.Serialize(1, options.SerializerOptions);
+
+        // Act
+        var act = () => options.ConvertEmptyNullableStringsToNull = true;
+
+        // Assert
+        act.Should().Throw<InvalidOperationException>();
+    }
+
+    [Fact]
     public void PagedResultExpiration_Defaults_To_One_Hour()
         => new AtcKustoOptions().PagedResultExpiration.Should().Be(TimeSpan.FromHours(1));
 
