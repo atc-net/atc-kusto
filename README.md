@@ -1484,7 +1484,7 @@ The CLI stores saved clusters and default databases at:
 
 In a terminal, the tool starts with the ATC banner and checks nuget.org for a newer version, for at most 2 seconds. When there is one, it shows the `dotnet tool update -g atc-kusto` command.
 
-The banner and the update check are skipped when the output is redirected (a pipe, a file, a CI log, a coding agent), for `--format json`, `markdown` (`md`), `csv` and `tsv`, so no banner is mixed into the result, and for `-v` and `--version`. The update check is also skipped for `-h` and `--help`, and in CI environments (`CI` set to `true` or `1`).
+The banner and the update check are skipped when the output is redirected (a pipe, a file, a CI log, a coding agent), for `--format json`, `markdown` (`md`), `csv` and `tsv`, and for `-v` and `--version`. With those formats the log lines go to standard error, so standard output holds only the result. The update check is also skipped for `-h` and `--help`, and in CI environments (`CI` set to `true` or `1`).
 
 ### Cluster Management
 

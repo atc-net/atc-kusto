@@ -30,6 +30,7 @@ public static class Program
         configuration.GetSection("ConsoleLogger").Bind(consoleLoggerConfiguration);
 
         ProgramCsHelper.SetMinimumLogLevelIfNeeded(args, consoleLoggerConfiguration);
+        SetLogOutputIfNeeded(args, consoleLoggerConfiguration, System.Console.Error);
 
         if (ShouldWriteStartupHeader(startupArgs, System.Console.IsOutputRedirected))
         {
@@ -91,6 +92,35 @@ public static class Program
         => typeof(Program).Assembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
             ?.InformationalVersion.Split('+')[0] ?? "dev";
+
+    /// <summary>
+    /// Sends the log lines to standard error when <c>--format</c> is not <c>human</c> (<c>json</c>, <c>markdown</c>,
+    /// <c>md</c>, <c>csv</c> or <c>tsv</c>), so standard output holds only the result that a program reads.
+    /// </summary>
+    /// <param name="args">The command-line arguments.</param>
+    /// <param name="consoleLoggerConfiguration">The configuration of the console logger.</param>
+    /// <param name="standardError">The writer for standard error, normally <see cref="System.Console.Error"/>.</param>
+    public static void SetLogOutputIfNeeded(
+        string[] args,
+        ConsoleLoggerConfiguration consoleLoggerConfiguration,
+        TextWriter standardError)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        ArgumentNullException.ThrowIfNull(consoleLoggerConfiguration);
+        ArgumentNullException.ThrowIfNull(standardError);
+
+        if (!HasMachineReadableFormat(args))
+        {
+            return;
+        }
+
+        consoleLoggerConfiguration.ConsoleSettings = new AnsiConsoleSettings
+        {
+            Ansi = AnsiSupport.Detect,
+            ColorSystem = ColorSystemSupport.Detect,
+            Out = new AnsiConsoleOutput(standardError),
+        };
+    }
 
     private static Task WriteStartupHeaderAsync(string[] args)
     {
