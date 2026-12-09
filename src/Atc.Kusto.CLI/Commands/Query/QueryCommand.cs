@@ -107,11 +107,6 @@ public sealed class QueryCommand(
 
         if (settings.Query is not null)
         {
-            if (settings.Query == "-")
-            {
-                return await System.Console.In.ReadToEndAsync(cancellationToken);
-            }
-
             return settings.Query;
         }
 
