@@ -1,5 +1,29 @@
 # Changelog
 
+## [4.1.0](https://github.com/atc-net/atc-kusto/compare/atc-kusto-cli@v4.0.0...atc-kusto-cli@v4.1.0) (2026-12-09)
+
+
+### New features
+
+* **cli:** show the ATC startup banner and check NuGet for a newer version ([1524343](https://github.com/atc-net/atc-kusto/commit/1524343fa54093ecb4dc8d34c842373dacc3dbc7))
+
+
+### Upgrades
+
+* **deps:** update Atc.Console.Spectre to the newest version ([b4845e8](https://github.com/atc-net/atc-kusto/commit/b4845e82cce676c46e0194967b8cbdb9cbed1243))
+* **deps:** update the Atc packages to the newest versions ([9243e2a](https://github.com/atc-net/atc-kusto/commit/9243e2a8e4ed91b5bb34d6bf9b8f49086541f24f))
+* **deps:** update the NuGet packages to the newest .NET 10 versions ([16004d9](https://github.com/atc-net/atc-kusto/commit/16004d9e9b837009049745a3e4982ac078faa16b))
+
+
+### Bug fixes
+
+* **cli:** --format json, csv and tsv write only the result ([7b2e05d](https://github.com/atc-net/atc-kusto/commit/7b2e05d4d1ab47c6fc6154e01eea687cb52e4544))
+* **cli:** exit with code 1 for invalid arguments ([649d283](https://github.com/atc-net/atc-kusto/commit/649d2838aefe6096c2aaf14980cdc6de616f1d6b))
+* **cli:** name the option in validation errors ([246f58e](https://github.com/atc-net/atc-kusto/commit/246f58e4d3b08aa89a8752f50f2a54ec71bac873))
+* **cli:** print the version for -v and --version ([55a45a9](https://github.com/atc-net/atc-kusto/commit/55a45a9db6dccbf98afd4e8637e2329f9cd273df))
+* **cli:** read the query from standard input with - ([9c2c0e5](https://github.com/atc-net/atc-kusto/commit/9c2c0e558a6ca622c348871e3edffb669bc17cd4))
+* **cli:** refuse options a command does not have ([7fc4d2a](https://github.com/atc-net/atc-kusto/commit/7fc4d2ad5261180c8e45961fbbfea4d2eea9e52f))
+
 ## [4.0.0](https://github.com/atc-net/atc-kusto/compare/atc-kusto-cli@v3.5.1...atc-kusto-cli@v4.0.0) (2026-10-19)
 
 
