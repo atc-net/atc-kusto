@@ -104,6 +104,36 @@ public sealed class ProgramTests
         params string[] args)
         => Program.RemoveStandardInputArgument(args).Should().Equal(args);
 
+    [Theory]
+    [InlineData("Unknown option 'bogus'", "cluster", "list", "--bogus")]
+    [InlineData("Unknown option 'fromat'", "query", "StormEvents | take 5", "--tenant-id", "<GUID>", "--fromat", "json")]
+    [InlineData("--tenant-id is not set.", "query", "StormEvents | take 5")]
+    [InlineData("--format must be one of", "table", "list", "--tenant-id", "<GUID>", "--format", "xml")]
+    [InlineData("missing required argument", "table", "show", "--tenant-id", "<GUID>")]
+    public async Task RunAsync_InvalidArguments_ExitsWithFailure(
+        string expectedOutput,
+        params string[] args)
+    {
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        var app = CreateCommandApp(writer);
+
+        var exitCode = await Program.RunAsync(app, args, TestContext.Current.CancellationToken);
+
+        exitCode.Should().Be(ConsoleExitStatusCodes.Failure);
+        writer.ToString().Should().Contain(expectedOutput);
+    }
+
+    [Fact]
+    public async Task RunAsync_Version_ExitsWithSuccess()
+    {
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        var app = CreateCommandApp(writer);
+
+        var exitCode = await Program.RunAsync(app, ["--version"], TestContext.Current.CancellationToken);
+
+        exitCode.Should().Be(ConsoleExitStatusCodes.Success);
+    }
+
     [Fact]
     public void CreateUpdateCheckOptions_UsesThePackageAndItsOptOutVariable()
     {
@@ -112,5 +142,22 @@ public sealed class ProgramTests
         options.PackageId.Should().Be("atc-kusto");
         options.OptOutEnvironmentVariable.Should().Be("ATC_KUSTO_NO_UPDATE_CHECK");
         options.CurrentVersion.Should().NotBeNull();
+    }
+
+    private static CommandApp CreateCommandApp(StringWriter writer)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);
+        services.AddSingleton(Substitute.For<ICliConfigStore>());
+        services.AddSingleton(Substitute.For<ICliKustoClientFactory>());
+        services.AddSingleton(Substitute.For<IKustoQueryExecutor>());
+        services.AddSingleton(Substitute.For<IKustoSchemaExporter>());
+
+        var console = AnsiConsole.Create(new AnsiConsoleSettings { Out = new AnsiConsoleOutput(writer) });
+        var app = new CommandApp(new TypeRegistrar(services));
+        app.ConfigureCommands();
+        app.Configure(config => config.ConfigureConsole(console));
+
+        return app;
     }
 }
