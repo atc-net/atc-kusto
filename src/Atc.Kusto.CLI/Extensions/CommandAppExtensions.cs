@@ -8,6 +8,9 @@ public static class CommandAppExtensions
 
         app.Configure(config =>
         {
+            config.SetApplicationName(Program.PackageId);
+            config.SetApplicationVersion(Program.GetDisplayVersion());
+
             config.AddBranch("export", ConfigureExportCommands);
             ConfigureQueryCommand(config);
             config.AddBranch("cluster", ConfigureClusterCommands);
