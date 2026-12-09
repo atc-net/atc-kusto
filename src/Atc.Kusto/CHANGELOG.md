@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.1](https://github.com/atc-net/atc-kusto/compare/Atc.Kusto@v4.0.0...Atc.Kusto@v4.0.1) (2026-12-09)
+
+
+### Upgrades
+
+* **deps:** update the Atc packages to the newest versions ([9243e2a](https://github.com/atc-net/atc-kusto/commit/9243e2a8e4ed91b5bb34d6bf9b8f49086541f24f))
+* **deps:** update the NuGet packages to the newest .NET 10 versions ([16004d9](https://github.com/atc-net/atc-kusto/commit/16004d9e9b837009049745a3e4982ac078faa16b))
+
 ## [4.0.0](https://github.com/atc-net/atc-kusto/compare/Atc.Kusto@v3.5.0...Atc.Kusto@v4.0.0) (2026-10-19)
 
 
