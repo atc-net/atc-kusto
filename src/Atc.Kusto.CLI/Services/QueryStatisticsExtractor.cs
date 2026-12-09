@@ -217,6 +217,7 @@ public static class QueryStatisticsExtractor
         params string[] path)
     {
         result = root;
+
         foreach (var key in path)
         {
             if (!result.TryGetProperty(key, out result))

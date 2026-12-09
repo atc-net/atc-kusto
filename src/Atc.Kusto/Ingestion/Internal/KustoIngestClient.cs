@@ -380,6 +380,7 @@ internal sealed class KustoIngestClient : IKustoIngestClient
         }
 
         var builder = UserContainersUploaderBuilder.Create();
+
         foreach (var container in uploadContainers)
         {
             builder = builder.AddContainer(container.OriginalString, credential);

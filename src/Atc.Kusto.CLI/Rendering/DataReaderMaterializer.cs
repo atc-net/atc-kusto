@@ -17,15 +17,18 @@ public static class DataReaderMaterializer
         ArgumentNullException.ThrowIfNull(reader);
 
         var columns = new List<string>();
+
         for (var i = 0; i < reader.FieldCount; i++)
         {
             columns.Add(reader.GetName(i));
         }
 
         var rows = new List<string[]>();
+
         while (reader.Read())
         {
             var row = new string[reader.FieldCount];
+
             for (var i = 0; i < reader.FieldCount; i++)
             {
                 row[i] = reader.IsDBNull(i) ? string.Empty : reader.GetValue(i)?.ToString() ?? string.Empty;

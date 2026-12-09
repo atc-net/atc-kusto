@@ -221,10 +221,12 @@ public sealed class StreamingMappingParityTests
     private static DataTable CreateDataTable((string Name, Type Type)[] columns)
     {
         var table = new DataTable(nameof(WellKnownDataSet.PrimaryResult));
+
         foreach (var (name, type) in columns)
         {
             // Keep DateTime values UTC, like the SDK's reader returns them.
             var column = table.Columns.Add(name, type);
+
             if (type == typeof(DateTime))
             {
                 column.DateTimeMode = DataSetDateTime.Utc;

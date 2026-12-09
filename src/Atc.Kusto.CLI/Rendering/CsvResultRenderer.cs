@@ -74,6 +74,7 @@ public class CsvResultRenderer : IResultRenderer
         var sb = new StringBuilder();
         sb.AppendLine();
         sb.Append("Statistic").Append(delimiter).AppendLine("Value");
+
         foreach (var kvp in statistics)
         {
             sb.Append(EscapeField(kvp.Key))

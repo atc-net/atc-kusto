@@ -124,6 +124,7 @@ public sealed class FrameRecordTests
         params (string Name, Type Type)[] columns)
     {
         using var schema = new DataTable(nameof(WellKnownDataSet.PrimaryResult));
+
         foreach (var (name, type) in columns)
         {
             schema.Columns.Add(name, type);

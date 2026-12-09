@@ -104,6 +104,7 @@ public static class DataReaderExtensions
             var value = record.GetValue(i);
 
             var name = record.GetName(i);
+
             if (options.PropertyNamingPolicy is { } np)
             {
                 name = np.ConvertName(name);

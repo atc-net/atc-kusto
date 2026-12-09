@@ -49,6 +49,7 @@ internal sealed record PagedContinuationToken(
         }
 
         long? totalCount = null;
+
         if (parts.Length == 4)
         {
             if (!long.TryParse(parts[3], NumberStyles.None, CultureInfo.InvariantCulture, out var total))

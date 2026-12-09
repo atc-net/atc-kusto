@@ -24,6 +24,7 @@ public sealed class KustoSchemaExporter(
         var tableNames = new List<string>();
 
         var nameOrdinal = reader.GetOrdinal("TableName");
+
         while (reader.Read())
         {
             tableNames.Add(reader.GetString(nameOrdinal));
@@ -59,6 +60,7 @@ public sealed class KustoSchemaExporter(
         var docStringOrdinal = reader.GetOrdinal("DocString");
 
         var functions = new List<(string Name, string Parameters, string Body, string Folder, string DocString)>();
+
         while (reader.Read())
         {
             functions.Add((
@@ -97,6 +99,7 @@ public sealed class KustoSchemaExporter(
 
         var viewNames = new List<string>();
         var nameOrdinal = reader.GetOrdinal("Name");
+
         while (reader.Read())
         {
             viewNames.Add(reader.GetString(nameOrdinal));
@@ -149,6 +152,7 @@ public sealed class KustoSchemaExporter(
 
         var tableNames = new List<string>();
         var nameOrdinal = reader.GetOrdinal("TableName");
+
         while (reader.Read())
         {
             tableNames.Add(reader.GetString(nameOrdinal));
@@ -264,6 +268,7 @@ public sealed class KustoSchemaExporter(
         {
             var entityOrdinal = reader.GetOrdinal("EntityName");
             var policyOrdinal = reader.GetOrdinal("Policy");
+
             while (reader.Read())
             {
                 var entity = reader.GetString(entityOrdinal);
@@ -290,6 +295,7 @@ public sealed class KustoSchemaExporter(
         {
             var entityOrdinal = reader.GetOrdinal("EntityName");
             var policyOrdinal = reader.GetOrdinal("Policy");
+
             while (reader.Read())
             {
                 var entity = reader.GetString(entityOrdinal);
@@ -366,6 +372,7 @@ public sealed class KustoSchemaExporter(
         sb.Append(".create-or-alter function");
 
         var properties = new List<string>();
+
         if (!string.IsNullOrEmpty(folder))
         {
             properties.Add($"folder = \"{folder}\"");
@@ -398,6 +405,7 @@ public sealed class KustoSchemaExporter(
         if (paramList.Length <= 1)
         {
             sb.Append('(');
+
             if (paramList.Length == 1)
             {
                 sb.Append(FormatParameter(paramList[0]));
@@ -408,6 +416,7 @@ public sealed class KustoSchemaExporter(
         else
         {
             sb.AppendLine("(");
+
             for (var i = 0; i < paramList.Length; i++)
             {
                 sb.Append("    ").Append(FormatParameter(paramList[i]));
@@ -446,6 +455,7 @@ public sealed class KustoSchemaExporter(
         else
         {
             sb.AppendLine();
+
             for (var i = 0; i < columns.Length; i++)
             {
                 sb.Append("    ").Append(FormatParameter(columns[i]));
@@ -517,6 +527,7 @@ public sealed class KustoSchemaExporter(
                 if (!preserveIndentation && TrySplitPipeOperatorFields(stripped, out var pipeKeyword, out var fields))
                 {
                     sb.Append("    ").AppendLine(pipeKeyword);
+
                     for (var f = 0; f < fields.Length; f++)
                     {
                         sb.Append("        ").Append(fields[f]);
@@ -628,6 +639,7 @@ public sealed class KustoSchemaExporter(
     {
         var invalidChars = Path.GetInvalidFileNameChars();
         var sb = new StringBuilder(name.Length);
+
         foreach (var c in name)
         {
             sb.Append(Array.IndexOf(invalidChars, c) >= 0 ? '_' : c);

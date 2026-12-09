@@ -59,6 +59,7 @@ public sealed class QueryCommand(
 
             // Try to extract statistics from subsequent result sets
             QueryStatistics? stats = null;
+
             if (settings.ShowStats)
             {
                 stats = QueryStatisticsExtractor.Extract(reader);

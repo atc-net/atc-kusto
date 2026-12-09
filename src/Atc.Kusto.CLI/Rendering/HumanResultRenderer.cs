@@ -22,6 +22,7 @@ public sealed class HumanResultRenderer : IResultRenderer
         for (var i = 0; i < columns.Count; i++)
         {
             var col = new TableColumn(Markup.Escape(columns[i])).NoWrap();
+
             if (rightAligned[i])
             {
                 col.RightAligned();
@@ -33,6 +34,7 @@ public sealed class HumanResultRenderer : IResultRenderer
         foreach (var row in rows)
         {
             var renderedCells = new string[row.Length];
+
             for (var i = 0; i < row.Length; i++)
             {
                 renderedCells[i] = Markup.Escape(DisplayValueFormatter.FormatCellValue(row[i]));
@@ -56,6 +58,7 @@ public sealed class HumanResultRenderer : IResultRenderer
         statsTable.Border(TableBorder.Simple);
         statsTable.AddColumn(new TableColumn("Statistic").NoWrap());
         statsTable.AddColumn(new TableColumn("Value").NoWrap());
+
         foreach (var kvp in statistics)
         {
             statsTable.AddRow(Markup.Escape(kvp.Key), Markup.Escape(kvp.Value));
@@ -78,6 +81,7 @@ public sealed class HumanResultRenderer : IResultRenderer
         IReadOnlyList<string[]> rows)
     {
         var result = new bool[columnCount];
+
         if (rows.Count == 0)
         {
             return result;
@@ -86,6 +90,7 @@ public sealed class HumanResultRenderer : IResultRenderer
         for (var i = 0; i < columnCount; i++)
         {
             var allNumeric = true;
+
             foreach (var row in rows)
             {
                 if (i >= row.Length || string.IsNullOrEmpty(row[i]))

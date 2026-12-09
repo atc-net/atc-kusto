@@ -271,6 +271,7 @@ internal sealed partial class BufferedStreamingQueryHandler<T> : IScriptHandler<
         }
 
         var kustoColumns = new List<KustoColumn>();
+
         for (var i = 0; i < table.ColumnNames.Count; i++)
         {
             kustoColumns.Add(new KustoColumn(table.ColumnNames[i], table.ColumnTypes[i].Name));
@@ -435,6 +436,7 @@ internal sealed partial class BufferedStreamingQueryHandler<T> : IScriptHandler<
         }
 
         string? errorMessage = null;
+
         if (dataSetCompletionFrame is { HasErrors: true, Exception: not null })
         {
             errorMessage = ExtendedString.SafeToString(dataSetCompletionFrame.Exception);

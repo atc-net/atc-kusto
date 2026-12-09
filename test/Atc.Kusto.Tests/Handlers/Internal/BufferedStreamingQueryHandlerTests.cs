@@ -193,6 +193,7 @@ public sealed class BufferedStreamingQueryHandlerTests
         result.Should().NotBeNull();
 
         var rows = new List<string>();
+
         await foreach (var r in result!.Rows.WithCancellation(cancellationToken))
         {
             rows.Add(r);
@@ -273,6 +274,7 @@ public sealed class BufferedStreamingQueryHandlerTests
 
         // Assert
         var rows = new List<string?>();
+
         await foreach (var row in queryResult!.Rows)
         {
             rows.Add(row);
@@ -296,6 +298,7 @@ public sealed class BufferedStreamingQueryHandlerTests
 
         // Assert
         var rows = new List<string?>();
+
         await foreach (var row in queryResult!.Rows)
         {
             rows.Add(row);
@@ -394,6 +397,7 @@ public sealed class BufferedStreamingQueryHandlerTests
 
         // Assert
         var rows = new List<string?>();
+
         await foreach (var row in queryResult!.Rows)
         {
             rows.Add(row);
@@ -568,6 +572,7 @@ internal static class ProgressiveDataSetBuilder
     {
         var table = new DataTable(name);
         table.Columns.Add("col", typeof(string));
+
         foreach (var v in values)
         {
             table.Rows.Add(v);
@@ -777,6 +782,7 @@ internal sealed class SingleColumnReader : DbDataReader
     public SingleColumnReader(DataTable source)
     {
         var list = new List<string?>();
+
         foreach (DataRow r in source.Rows)
         {
             list.Add(r[0]?.ToString());
