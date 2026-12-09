@@ -52,6 +52,41 @@ public sealed class ProgramTests
         params string[] args)
         => Program.ShouldWriteStartupHeader(args, isOutputRedirected: false).Should().BeFalse();
 
+    [Theory]
+    [InlineData("--format", "json")]
+    [InlineData("--format=csv")]
+    [InlineData("--format:tsv")]
+    [InlineData("--format", "markdown")]
+    public void SetLogOutputIfNeeded_MachineReadableFormat_WritesLogLinesToStandardError(
+        params string[] formatArgs)
+    {
+        using var standardError = new StringWriter(CultureInfo.InvariantCulture);
+        var configuration = new ConsoleLoggerConfiguration();
+
+        Program.SetLogOutputIfNeeded(["query", "StormEvents | take 5", .. formatArgs], configuration, standardError);
+
+        using (var provider = new ConsoleLoggerProvider(configuration))
+        {
+            provider.CreateLogger("Test").Log(LogLevel.Information, default, "Executing query", exception: null, (state, _) => state);
+        }
+
+        standardError.ToString().Should().Contain("Executing query");
+    }
+
+    [Theory]
+    [InlineData]
+    [InlineData("--format", "human")]
+    public void SetLogOutputIfNeeded_HumanFormat_KeepsTheLogLinesOnStandardOutput(
+        params string[] formatArgs)
+    {
+        using var standardError = new StringWriter(CultureInfo.InvariantCulture);
+        var configuration = new ConsoleLoggerConfiguration();
+
+        Program.SetLogOutputIfNeeded(["query", "StormEvents | take 5", .. formatArgs], configuration, standardError);
+
+        configuration.ConsoleSettings.Should().BeNull();
+    }
+
     [Fact]
     public void CreateUpdateCheckOptions_UsesThePackageAndItsOptOutVariable()
     {
