@@ -20,7 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Atc" Version="4.0.0" />
+    <PackageReference Include="Atc" Version="4.6.0" />
     <PackageReference Include="Microsoft.Azure.Kusto.Data" Version="14.2.4" />
     <PackageReference Include="Microsoft.Azure.Kusto.Ingest.V2" Version="[0.0.9]" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="10.0.13" />
