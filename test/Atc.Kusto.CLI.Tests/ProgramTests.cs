@@ -117,7 +117,7 @@ public sealed class ProgramTests
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
         var app = CreateCommandApp(writer);
 
-        var exitCode = await Program.RunAsync(app, args, TestContext.Current.CancellationToken);
+        var exitCode = await app.RunAsync(args, TestContext.Current.CancellationToken);
 
         exitCode.Should().Be(ConsoleExitStatusCodes.Failure);
         writer.ToString().Should().Contain(expectedOutput);
@@ -129,7 +129,7 @@ public sealed class ProgramTests
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
         var app = CreateCommandApp(writer);
 
-        var exitCode = await Program.RunAsync(app, ["--version"], TestContext.Current.CancellationToken);
+        var exitCode = await app.RunAsync(["--version"], TestContext.Current.CancellationToken);
 
         exitCode.Should().Be(ConsoleExitStatusCodes.Success);
     }
@@ -154,7 +154,7 @@ public sealed class ProgramTests
         services.AddSingleton(Substitute.For<IKustoSchemaExporter>());
 
         var console = AnsiConsole.Create(new AnsiConsoleSettings { Out = new AnsiConsoleOutput(writer) });
-        var app = new CommandApp(new TypeRegistrar(services));
+        var app = CommandAppFactory.Create(services);
         app.ConfigureCommands();
         app.Configure(config => config.ConfigureConsole(console));
 

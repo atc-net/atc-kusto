@@ -48,31 +48,7 @@ public static class Program
         var app = CommandAppFactory.Create(serviceCollection);
         app.ConfigureCommands();
 
-        return await RunAsync(app, args);
-    }
-
-    /// <summary>
-    /// Runs the command line and returns the exit code: <see cref="ConsoleExitStatusCodes.Success"/> (0), or
-    /// <see cref="ConsoleExitStatusCodes.Failure"/> (1) for a failed command and for the negative codes the
-    /// command-line parser returns for an invalid argument, a failed validation or an unexpected exception.
-    /// </summary>
-    /// <param name="app">The command application.</param>
-    /// <param name="args">The command-line arguments.</param>
-    /// <param name="cancellationToken">A token that cancels the command.</param>
-    /// <returns>The exit code.</returns>
-    public static async Task<int> RunAsync(
-        ICommandApp app,
-        string[] args,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(app);
-        ArgumentNullException.ThrowIfNull(args);
-
-        var exitCode = await app.RunAsync(RemoveStandardInputArgument(args), cancellationToken);
-
-        return exitCode < 0
-            ? ConsoleExitStatusCodes.Failure
-            : exitCode;
+        return await app.RunAsync(RemoveStandardInputArgument(args));
     }
 
     /// <summary>
