@@ -1,4 +1,5 @@
 namespace Atc.Kusto;
+
 /// <summary>
 /// Abstract base class for streaming queries.
 /// Inherit from this class when each record should map to a single T.

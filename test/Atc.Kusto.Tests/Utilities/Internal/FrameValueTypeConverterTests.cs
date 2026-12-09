@@ -2,6 +2,15 @@ namespace Atc.Kusto.Tests.Utilities.Internal;
 
 public sealed class FrameValueTypeConverterTests
 {
+    public static TheoryData<string, decimal> DecimalStrings
+        => new()
+        {
+            { "123.45", 123.45m },
+            { "0.001", 0.001m },
+            { "999999.99", 999999.99m },
+            { "-456.78", -456.78m },
+        };
+
     [Fact]
     public void ConvertToColumnType_Should_Return_DBNull_When_Value_Is_Null()
     {
@@ -45,10 +54,7 @@ public sealed class FrameValueTypeConverterTests
     }
 
     [Theory]
-    [InlineData("123.45", 123.45)]
-    [InlineData("0.001", 0.001)]
-    [InlineData("999999.99", 999999.99)]
-    [InlineData("-456.78", -456.78)]
+    [MemberData(nameof(DecimalStrings))]
     public void ConvertToColumnType_Should_Convert_String_To_SqlDecimal(
         string stringValue,
         decimal expectedDecimalValue)

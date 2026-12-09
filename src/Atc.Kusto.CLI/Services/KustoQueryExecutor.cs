@@ -3,6 +3,7 @@ namespace Atc.Kusto.CLI.Services;
 /// <summary>
 /// Executes arbitrary KQL queries using the CLI Kusto client factory.
 /// </summary>
+/// <param name="clientFactory">The factory that creates the Kusto query clients.</param>
 public sealed class KustoQueryExecutor(
     ICliKustoClientFactory clientFactory)
     : IKustoQueryExecutor

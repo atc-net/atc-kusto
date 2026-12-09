@@ -160,7 +160,7 @@ public static class ServiceCollectionExtensions
 
         return services;
 
-        ResiliencePipeline ResiliencePipelineImplementationFactory(
+        static ResiliencePipeline ResiliencePipelineImplementationFactory(
             IServiceProvider serviceProvider,
             object? key)
         {
