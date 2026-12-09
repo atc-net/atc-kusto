@@ -2,10 +2,11 @@ namespace Atc.Kusto.CLI.Commands.Cluster;
 
 public sealed class ClusterListCommand(
     ICliConfigStore configStore)
-    : AsyncCommand
+    : AsyncCommand<BaseCommandSettings>
 {
     public override async Task<int> ExecuteAsync(
         CommandContext context,
+        BaseCommandSettings settings,
         CancellationToken cancellationToken)
     {
         var config = await configStore.LoadAsync(cancellationToken);
