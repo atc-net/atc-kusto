@@ -10,7 +10,6 @@ public sealed class DatabaseSetDefaultCommand(
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        ConsoleHelper.WriteHeader();
 
         if (!await ConnectionResolver.ResolveCluster(settings, configStore, cancellationToken))
         {

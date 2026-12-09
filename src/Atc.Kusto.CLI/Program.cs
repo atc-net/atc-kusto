@@ -2,10 +2,23 @@ namespace Atc.Kusto.CLI;
 
 public static class Program
 {
-    public static Task<int> Main(string[] args)
+    /// <summary>
+    /// The NuGet package id of the tool, which the update check looks up.
+    /// </summary>
+    public const string PackageId = "atc-kusto";
+
+    /// <summary>
+    /// The environment variable that turns the start-up update check off (<c>1</c> or <c>true</c>).
+    /// </summary>
+    public const string NoUpdateCheckVariable = "ATC_KUSTO_NO_UPDATE_CHECK";
+
+    private const string FormatOption = "--format";
+
+    public static async Task<int> Main(string[] args)
     {
         ArgumentNullException.ThrowIfNull(args);
 
+        var startupArgs = args;
         args = SetHelpArgumentIfNeeded(args);
 
         var configuration = new ConfigurationBuilder()
@@ -18,6 +31,11 @@ public static class Program
 
         ProgramCsHelper.SetMinimumLogLevelIfNeeded(args, consoleLoggerConfiguration);
 
+        if (ShouldWriteStartupHeader(startupArgs, System.Console.IsOutputRedirected))
+        {
+            await WriteStartupHeaderAsync(startupArgs);
+        }
+
         var serviceCollection = ServiceCollectionFactory.Create(consoleLoggerConfiguration);
         serviceCollection.AddSingleton<ICliKustoClientFactory, CliKustoClientFactory>();
         serviceCollection.AddSingleton<ICliConfigStore, FileCliConfigStore>();
@@ -27,7 +45,92 @@ public static class Program
         var app = CommandAppFactory.Create(serviceCollection);
         app.ConfigureCommands();
 
-        return app.RunAsync(args);
+        return await app.RunAsync(args);
+    }
+
+    /// <summary>
+    /// Tells whether the banner and the update check are written before the command runs. They are written
+    /// only to a terminal: not when the output is redirected (a pipe, a file, a CI log, a coding agent), not for
+    /// a <c>--format</c> other than <c>human</c> (<c>json</c>, <c>markdown</c>, <c>md</c>, <c>csv</c> or <c>tsv</c>),
+    /// whose output is read by a program, and not for <c>-v</c> or <c>--version</c>.
+    /// </summary>
+    /// <param name="args">The command-line arguments.</param>
+    /// <param name="isOutputRedirected">Whether the standard output is redirected.</param>
+    /// <returns><see langword="true"/> when the banner and the update check are written; otherwise <see langword="false"/>.</returns>
+    public static bool ShouldWriteStartupHeader(
+        string[] args,
+        bool isOutputRedirected)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+
+        return !isOutputRedirected &&
+               !HasMachineReadableFormat(args) &&
+               !args.Any(arg =>
+                   arg.Equals(CommandConstants.ArgumentShortVersion, StringComparison.Ordinal) ||
+                   arg.Equals(CommandConstants.ArgumentLongVersion, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// The options of the start-up update check: the tool's package, its own opt-out variable and the version
+    /// of the running tool.
+    /// </summary>
+    /// <returns>The options.</returns>
+    public static CliUpdateCheckOptions CreateUpdateCheckOptions()
+        => new(PackageId)
+        {
+            CurrentVersion = CliHelper.GetCurrentVersion(),
+            OptOutEnvironmentVariable = NoUpdateCheckVariable,
+        };
+
+    private static Task WriteStartupHeaderAsync(string[] args)
+    {
+        System.Console.OutputEncoding = Encoding.UTF8;
+
+        StartupBanner.Print(GetDisplayVersion());
+
+        // Best effort: nuget.org is asked within 2 seconds, and nothing is written when it does not answer,
+        // for a development build, in CI (CI=true) or when ATC_KUSTO_NO_UPDATE_CHECK is set.
+        return CliUpdateCheckHelper.CheckForUpdatesAsync(args, CreateUpdateCheckOptions());
+    }
+
+    private static string GetDisplayVersion()
+        => typeof(Program).Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+            ?.InformationalVersion.Split('+')[0] ?? "dev";
+
+    private static bool HasMachineReadableFormat(string[] args)
+    {
+        for (var i = 0; i < args.Length; i++)
+        {
+            var format = GetOptionValue(args, i, FormatOption);
+            if (format is not null &&
+                OutputFormatParser.Parse(format) is not OutputFormat.Human)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static string? GetOptionValue(
+        string[] args,
+        int index,
+        string optionName)
+    {
+        var arg = args[index];
+        if (arg.Equals(optionName, StringComparison.Ordinal))
+        {
+            return index + 1 < args.Length
+                ? args[index + 1]
+                : null;
+        }
+
+        return arg.Length > optionName.Length &&
+               arg.StartsWith(optionName, StringComparison.Ordinal) &&
+               arg[optionName.Length] is '=' or ':'
+            ? arg[(optionName.Length + 1)..]
+            : null;
     }
 
     private static string[] SetHelpArgumentIfNeeded(string[] args)

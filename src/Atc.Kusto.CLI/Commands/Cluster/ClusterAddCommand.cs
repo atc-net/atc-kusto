@@ -10,7 +10,6 @@ public sealed class ClusterAddCommand(
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        ConsoleHelper.WriteHeader();
 
         var config = await configStore.LoadAsync(cancellationToken);
         var normalizedUrl = ClusterUtilities.NormalizeClusterUrl(settings.Url)!;

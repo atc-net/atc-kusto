@@ -8,8 +8,6 @@ public sealed class ClusterListCommand(
         CommandContext context,
         CancellationToken cancellationToken)
     {
-        ConsoleHelper.WriteHeader();
-
         var config = await configStore.LoadAsync(cancellationToken);
 
         if (config.Clusters.Count == 0)
