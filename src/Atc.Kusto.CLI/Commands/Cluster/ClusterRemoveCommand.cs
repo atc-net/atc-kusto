@@ -10,7 +10,6 @@ public sealed class ClusterRemoveCommand(
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        ConsoleHelper.WriteHeader();
 
         var config = await configStore.LoadAsync(cancellationToken);
         var cluster = ClusterUtilities.FindCluster(config, settings.Name);

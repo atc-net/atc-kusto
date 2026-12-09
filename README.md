@@ -78,6 +78,7 @@ The library provides a streamlined interface for handling Kusto operations, maki
   - [Quick Start](#quick-start)
   - [Authentication](#authentication)
   - [Configuration](#configuration)
+  - [⚙️ Environment Variables](#️-environment-variables)
   - [Cluster Management](#cluster-management)
   - [Connection Options](#connection-options)
   - [Query Command](#query-command)
@@ -1473,6 +1474,17 @@ The CLI stores saved clusters and default databases at:
   - Windows: `%LOCALAPPDATA%\atc-kusto\config.json`
   - Linux/macOS: `~/.local/share/atc-kusto/config.json`
 - **Override**: Set the `KUSTO_CLI_CONFIG_PATH` environment variable
+
+### ⚙️ Environment Variables
+
+| Variable | Description |
+|----------|-------------|
+| `ATC_KUSTO_NO_UPDATE_CHECK=1` | Disable the NuGet update check on startup |
+| `KUSTO_CLI_CONFIG_PATH` | Use another config file (see [Configuration](#configuration)) |
+
+In a terminal, the tool starts with the ATC banner and checks nuget.org for a newer version, for at most 2 seconds. When there is one, it shows the `dotnet tool update -g atc-kusto` command.
+
+The banner and the update check are skipped when the output is redirected (a pipe, a file, a CI log, a coding agent), for `--format json`, `markdown` (`md`), `csv` and `tsv`, so no banner is mixed into the result, and for `-v` and `--version`. The update check is also skipped for `-h` and `--help`, and in CI environments (`CI` set to `true` or `1`).
 
 ### Cluster Management
 

@@ -21,8 +21,6 @@ public sealed class DatabaseListCommand(
         DatabaseListCommandSettings settings,
         CancellationToken cancellationToken)
     {
-        ConsoleHelper.WriteHeader();
-
         if (!await ConnectionResolver.ResolveCluster(settings, configStore, cancellationToken))
         {
             return ConsoleExitStatusCodes.Failure;

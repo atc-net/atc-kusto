@@ -21,8 +21,6 @@ public sealed class QueryCommand(
         QueryCommandSettings settings,
         CancellationToken cancellationToken)
     {
-        ConsoleHelper.WriteHeader();
-
         if (!await ConnectionResolver.ResolveCluster(settings, configStore, cancellationToken))
         {
             return ConsoleExitStatusCodes.Failure;
