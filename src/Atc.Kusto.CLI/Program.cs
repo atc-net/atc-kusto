@@ -13,6 +13,8 @@ public static class Program
     public const string NoUpdateCheckVariable = "ATC_KUSTO_NO_UPDATE_CHECK";
 
     private const string FormatOption = "--format";
+    private const string QueryCommandName = "query";
+    private const string StandardInputArgument = "-";
 
     public static async Task<int> Main(string[] args)
     {
@@ -46,7 +48,7 @@ public static class Program
         var app = CommandAppFactory.Create(serviceCollection);
         app.ConfigureCommands();
 
-        return await app.RunAsync(args);
+        return await app.RunAsync(RemoveStandardInputArgument(args));
     }
 
     /// <summary>
@@ -120,6 +122,24 @@ public static class Program
             ColorSystem = ColorSystemSupport.Detect,
             Out = new AnsiConsoleOutput(standardError),
         };
+    }
+
+    /// <summary>
+    /// Removes a lone <c>-</c> from the arguments of the <c>query</c> command. <c>query -</c> reads the query from
+    /// standard input, which is what <c>query</c> does when no query is given and the input is redirected; the
+    /// command-line parser would otherwise refuse <c>-</c> as an option without a name.
+    /// </summary>
+    /// <param name="args">The command-line arguments.</param>
+    /// <returns>The arguments without a lone <c>-</c> when the command is <c>query</c>; otherwise the arguments.</returns>
+    public static string[] RemoveStandardInputArgument(string[] args)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+
+        return args.Length > 0 &&
+               args[0].Equals(QueryCommandName, StringComparison.Ordinal) &&
+               args.Contains(StandardInputArgument, StringComparer.Ordinal)
+            ? [.. args.Where(arg => !arg.Equals(StandardInputArgument, StringComparison.Ordinal))]
+            : args;
     }
 
     private static Task WriteStartupHeaderAsync(string[] args)

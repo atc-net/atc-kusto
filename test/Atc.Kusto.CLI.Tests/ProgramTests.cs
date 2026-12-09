@@ -87,6 +87,23 @@ public sealed class ProgramTests
         configuration.ConsoleSettings.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("query", "-", "--tenant-id", "<GUID>")]
+    [InlineData("query", "--tenant-id", "<GUID>", "-")]
+    [InlineData("query", "--tenant-id", "<GUID>", "--format", "csv", "-")]
+    public void RemoveStandardInputArgument_QueryWithDash_RemovesTheDash(
+        params string[] args)
+        => Program.RemoveStandardInputArgument(args).Should().Equal(args.Where(arg => arg != "-"));
+
+    [Theory]
+    [InlineData]
+    [InlineData("query", "StormEvents | take 5", "--tenant-id", "<GUID>")]
+    [InlineData("query", "--file", "query.kql", "--tenant-id", "<GUID>")]
+    [InlineData("table", "list", "-")]
+    public void RemoveStandardInputArgument_NoDashForQuery_KeepsTheArguments(
+        params string[] args)
+        => Program.RemoveStandardInputArgument(args).Should().Equal(args);
+
     [Fact]
     public void CreateUpdateCheckOptions_UsesThePackageAndItsOptOutVariable()
     {
