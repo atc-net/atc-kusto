@@ -127,6 +127,7 @@ if (streamingResult?.Completion?.HasErrors == true)
 else if (streamingResult is not null)
 {
     var bufferedCount = 0;
+
     await foreach (var customer in streamingResult.Rows.WithCancellation(CancellationToken.None))
     {
         bufferedCount++;
@@ -192,6 +193,7 @@ var progressiveResult = await contosoSalesKustoProcessor.ExecuteBufferedStreamin
 if (progressiveResult is not null)
 {
     var progressiveCount = 0;
+
     await foreach (var sale in progressiveResult.Rows.WithCancellation(CancellationToken.None))
     {
         progressiveCount++;

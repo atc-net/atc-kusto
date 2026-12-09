@@ -17,6 +17,7 @@ public sealed class MarkdownResultRenderer : IResultRenderer
 
         // Header row
         sb.Append('|');
+
         foreach (var column in columns)
         {
             sb.Append(' ').Append(EscapeCell(column)).Append(" |");
@@ -26,6 +27,7 @@ public sealed class MarkdownResultRenderer : IResultRenderer
 
         // Separator row
         sb.Append('|');
+
         for (var i = 0; i < columns.Count; i++)
         {
             sb.Append(" --- |");
@@ -37,6 +39,7 @@ public sealed class MarkdownResultRenderer : IResultRenderer
         foreach (var row in rows)
         {
             sb.Append('|');
+
             foreach (var cell in row)
             {
                 sb.Append(' ').Append(EscapeCell(cell)).Append(" |");
@@ -59,6 +62,7 @@ public sealed class MarkdownResultRenderer : IResultRenderer
         sb.AppendLine();
         sb.AppendLine("| Statistic | Value |");
         sb.AppendLine("| --- | --- |");
+
         foreach (var kvp in statistics)
         {
             sb.Append("| ")

@@ -55,6 +55,7 @@ internal sealed class FrameTable
 
         var columnNames = new string[schema.Columns.Count];
         var columnTypes = new Type[schema.Columns.Count];
+
         for (var i = 0; i < schema.Columns.Count; i++)
         {
             columnNames[i] = schema.Columns[i].ColumnName;
@@ -76,6 +77,7 @@ internal sealed class FrameTable
 
         var columnNames = new string[reader.FieldCount];
         var columnTypes = new Type[reader.FieldCount];
+
         for (var i = 0; i < reader.FieldCount; i++)
         {
             columnNames[i] = reader.GetName(i);
@@ -95,6 +97,7 @@ internal sealed class FrameTable
     public FrameRecord CreateRecord(object?[] values)
     {
         var convertedValues = new object[values.Length];
+
         for (var i = 0; i < values.Length; i++)
         {
             convertedValues[i] = FrameValueTypeConverter.ConvertToColumnType(values[i], ColumnTypes[i]) ?? DBNull.Value;

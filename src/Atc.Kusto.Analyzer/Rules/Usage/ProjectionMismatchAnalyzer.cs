@@ -253,6 +253,7 @@ public sealed class ProjectionMismatchAnalyzer : DiagnosticAnalyzer
             if (part.Length > 0)
             {
                 result.Append(char.ToUpperInvariant(part[0]));
+
                 if (part.Length > 1)
                 {
                     result.Append(part.Substring(1).ToLowerInvariant());

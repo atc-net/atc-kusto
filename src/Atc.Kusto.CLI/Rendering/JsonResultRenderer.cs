@@ -19,9 +19,11 @@ public sealed class JsonResultRenderer : IResultRenderer
         ArgumentNullException.ThrowIfNull(rows);
 
         var result = new List<Dictionary<string, string>>(rows.Count);
+
         foreach (var row in rows)
         {
             var obj = new Dictionary<string, string>(StringComparer.Ordinal);
+
             for (var c = 0; c < columns.Count; c++)
             {
                 obj[columns[c]] = row[c];

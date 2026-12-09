@@ -139,6 +139,7 @@ public sealed class ResiliencePipelineTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
+
         if (timeProvider is not null)
         {
             services.AddSingleton(timeProvider);

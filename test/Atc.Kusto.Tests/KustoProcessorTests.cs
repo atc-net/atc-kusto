@@ -214,6 +214,7 @@ public sealed class KustoProcessorTests
 
         // Act
         var results = new List<TestRecord>();
+
         await foreach (var item in sut.ExecuteStreamingQuery(query, cancellationToken: TestContext.Current.CancellationToken))
         {
             results.Add(item);
@@ -248,6 +249,7 @@ public sealed class KustoProcessorTests
 
         // Act
         var results = new List<TestRecord>();
+
         await foreach (var item in sut.ExecuteStreamingQuery(query, cancellationToken))
         {
             results.Add(item);

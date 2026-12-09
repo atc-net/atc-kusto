@@ -139,6 +139,7 @@ public static class ClusterUtilities
         if (config.DefaultDatabases.Count > 0)
         {
             var rebuilt = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
             foreach (var pair in config.DefaultDatabases)
             {
                 var key = NormalizeClusterUrl(pair.Key) ?? pair.Key;

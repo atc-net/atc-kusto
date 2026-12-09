@@ -28,6 +28,7 @@ static async Task ReadAllPages(
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/customers?includeTotalCount=true");
         request.Headers.Add("x-pageSize", "5000");
+
         if (continuationToken is not null)
         {
             request.Headers.Add("x-continuation-token", continuationToken);
@@ -95,6 +96,7 @@ static async Task ReadStream<T>(
 
     var timestamp = Stopwatch.GetTimestamp();
     var rows = new List<T>();
+
     await foreach (var row in client.GetFromJsonAsAsyncEnumerable<T>(path))
     {
         rows.Add(row!);

@@ -185,6 +185,7 @@ public sealed class StreamingQueryHandlerTests
 
         // Act
         var rows = new List<string?>();
+
         await foreach (var row in sut.Execute(cancellationToken))
         {
             rows.Add(row);
@@ -218,6 +219,7 @@ public sealed class StreamingQueryHandlerTests
 
         // Act
         var rows = new List<string?>();
+
         await foreach (var row in sut.Execute(CancellationToken.None))
         {
             rows.Add(row);
@@ -238,6 +240,7 @@ public sealed class StreamingQueryHandlerTests
 
         // Act
         var rows = new List<string?>();
+
         await foreach (var row in sut.Execute(CancellationToken.None))
         {
             rows.Add(row);
@@ -303,6 +306,7 @@ public sealed class StreamingQueryHandlerTests
 
         // Act
         var rows = new List<string?>();
+
         await foreach (var row in sut.Execute(CancellationToken.None))
         {
             rows.Add(row);

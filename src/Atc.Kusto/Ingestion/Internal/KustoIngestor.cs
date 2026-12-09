@@ -260,6 +260,7 @@ internal sealed partial class KustoIngestor : IKustoIngestor
             var result = await ingest(client, cancellationToken);
 
             var durationMs = timeProvider.GetElapsedTime(startTimestamp).TotalMilliseconds;
+
             if (result.Status == KustoIngestionStatus.Queued)
             {
                 LogIngestionQueued(database, target.TableName, mode, result.OperationId, durationMs);

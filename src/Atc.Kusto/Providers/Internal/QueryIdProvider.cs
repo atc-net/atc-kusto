@@ -50,6 +50,7 @@ internal sealed class QueryIdProvider : IQueryIdProvider
     private static string Hash(params string?[] values)
     {
         var builder = new StringBuilder();
+
         foreach (var value in values)
         {
             if (value is null)
