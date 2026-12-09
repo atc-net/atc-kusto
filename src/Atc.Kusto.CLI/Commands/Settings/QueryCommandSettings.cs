@@ -41,17 +41,14 @@ public class QueryCommandSettings : DatabaseCommandSettings
 
         if (FilePath is not null)
         {
-            try
+            if (!QueryFileReferenceParser.TryParse(FilePath, out var fileRef, out var fileError))
             {
-                var fileRef = QueryFileReferenceParser.Parse(FilePath);
-                if (!File.Exists(fileRef.Path))
-                {
-                    return ValidationResult.Error($"File not found: {fileRef.Path}");
-                }
+                return ValidationResult.Error(fileError);
             }
-            catch (ArgumentException ex)
+
+            if (!File.Exists(fileRef.Path))
             {
-                return ValidationResult.Error(ex.Message);
+                return ValidationResult.Error($"--file '{fileRef.Path}' does not exist.");
             }
         }
 

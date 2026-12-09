@@ -28,7 +28,7 @@ public class ClusterCommandSettings : BaseCommandSettings
 
         if (string.IsNullOrWhiteSpace(TenantId))
         {
-            return ValidationResult.Error("--tenant-id is required.");
+            return ValidationResult.Error("--tenant-id is not set.");
         }
 
         if (ClusterUrl is not null && !string.IsNullOrWhiteSpace(ClusterName))
