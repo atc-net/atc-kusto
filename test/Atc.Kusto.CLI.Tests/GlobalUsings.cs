@@ -1,6 +1,7 @@
 global using System.Globalization;
 global using System.IO.Compression;
 global using System.Text;
+global using Atc.Kusto.CLI.Commands.Settings;
 global using Atc.Kusto.CLI.Extensions;
 global using Atc.Kusto.CLI.Models;
 global using Atc.Kusto.CLI.Rendering;
