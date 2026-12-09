@@ -2,14 +2,11 @@ namespace Atc.Kusto.Tests.Extensions;
 
 public sealed class SqlDecimalExtensionsTests
 {
+    public static TheoryData<decimal> OrdinaryDecimals
+        => [123.45m, 0m, -456.78m, 999999999.99m, 0.01m, 0.001m, 0.0001m];
+
     [Theory]
-    [InlineData(123.45)]
-    [InlineData(0)]
-    [InlineData(-456.78)]
-    [InlineData(999999999.99)]
-    [InlineData(0.01)]
-    [InlineData(0.001)]
-    [InlineData(0.0001)]
+    [MemberData(nameof(OrdinaryDecimals))]
     public void ToDecimal_Should_Return_The_Same_Value_For_Ordinary_Decimals(
         decimal value)
     {

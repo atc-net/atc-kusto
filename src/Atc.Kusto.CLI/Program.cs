@@ -159,9 +159,11 @@ public static class Program
     {
         ArgumentNullException.ThrowIfNull(args);
 
-        return args.Length > 0 &&
-               args[0].Equals(QueryCommandName, StringComparison.Ordinal) &&
-               args.Contains(StandardInputArgument, StringComparer.Ordinal)
+        var isQueryWithStandardInput = args.Length > 0 &&
+                                       args[0].Equals(QueryCommandName, StringComparison.Ordinal) &&
+                                       args.Contains(StandardInputArgument, StringComparer.Ordinal);
+
+        return isQueryWithStandardInput
             ? [.. args.Where(arg => !arg.Equals(StandardInputArgument, StringComparison.Ordinal))]
             : args;
     }
@@ -205,9 +207,11 @@ public static class Program
                 : null;
         }
 
-        return arg.Length > optionName.Length &&
-               arg.StartsWith(optionName, StringComparison.Ordinal) &&
-               arg[optionName.Length] is '=' or ':'
+        var hasInlineValue = arg.Length > optionName.Length &&
+                             arg.StartsWith(optionName, StringComparison.Ordinal) &&
+                             arg[optionName.Length] is '=' or ':';
+
+        return hasInlineValue
             ? arg[(optionName.Length + 1)..]
             : null;
     }
