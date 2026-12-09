@@ -1,7 +1,7 @@
 global using System.Globalization;
 global using System.IO.Compression;
 global using System.Text;
-global using Atc.Console.Spectre.Factories.Infrastructure;
+global using Atc.Console.Spectre.Factories;
 global using Atc.Console.Spectre.Logging;
 global using Atc.Kusto.CLI.Commands.Settings;
 global using Atc.Kusto.CLI.Extensions;
