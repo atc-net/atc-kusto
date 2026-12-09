@@ -1,12 +1,16 @@
 global using System.Globalization;
 global using System.IO.Compression;
 global using System.Text;
+global using Atc.Console.Spectre.Factories.Infrastructure;
 global using Atc.Console.Spectre.Logging;
 global using Atc.Kusto.CLI.Commands.Settings;
 global using Atc.Kusto.CLI.Extensions;
+global using Atc.Kusto.CLI.Factories;
 global using Atc.Kusto.CLI.Models;
 global using Atc.Kusto.CLI.Rendering;
 global using Atc.Kusto.CLI.Services;
+global using Microsoft.Extensions.DependencyInjection;
 global using Microsoft.Extensions.Logging;
+global using Microsoft.Extensions.Logging.Abstractions;
 global using Spectre.Console;
 global using Spectre.Console.Cli;
