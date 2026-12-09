@@ -3,7 +3,7 @@ namespace Atc.Kusto.CLI.Commands.Settings;
 /// <summary>
 /// Settings for the cluster add command.
 /// </summary>
-public class ClusterAddCommandSettings : CommandSettings
+public class ClusterAddCommandSettings : BaseCommandSettings
 {
     [CommandArgument(0, "<NAME>")]
     [Description("A friendly name for the cluster")]
@@ -20,6 +20,12 @@ public class ClusterAddCommandSettings : CommandSettings
 
     public override ValidationResult Validate()
     {
+        var baseResult = base.Validate();
+        if (!baseResult.Successful)
+        {
+            return baseResult;
+        }
+
         if (string.IsNullOrWhiteSpace(Name))
         {
             return ValidationResult.Error("Cluster name is required.");
