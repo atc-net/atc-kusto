@@ -48,6 +48,8 @@ dotnet_diagnostic.SA1133.severity = none            # Do not combine attributes
 # Custom - Code Analyzers Rules
 ##########################################
 
+dotnet_diagnostic.AsyncFixer01.severity = none      # Unnecessary async/await usage - Roslyn analyzer tests end with `await test.RunAsync(...)`
+
 dotnet_diagnostic.MA0003.severity = none            #
 
 dotnet_diagnostic.CA1002.severity = none            #
@@ -60,6 +62,7 @@ dotnet_diagnostic.SA1118.severity = none            #
 dotnet_diagnostic.SA1402.severity = none            #
 
 dotnet_diagnostic.S107.severity = none              #
+dotnet_diagnostic.S2699.severity = none             # Tests should include assertions - In Roslyn analyzer tests, `test.RunAsync(...)` is the assertion
 
 # ReSharper / Rider heap-allocation hints: assertion lambdas in tests must capture locals (e.g. `() => sut.IngestAsync(..., cts.Token)`).
 resharper_heap_view_closure_allocation_highlighting = none

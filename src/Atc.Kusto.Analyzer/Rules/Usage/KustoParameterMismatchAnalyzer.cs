@@ -110,7 +110,7 @@ public sealed class KustoParameterMismatchAnalyzer : DiagnosticAnalyzer
     private static void ValidateParameters(
         SymbolAnalysisContext context,
         Location location,
-        List<(string Name, string Type)> csharpParameters,
+        List<CSharpParameter> csharpParameters,
         IReadOnlyList<Parsing.KustoParameter> kustoParameters)
     {
         // Validate parameter count
@@ -121,6 +121,7 @@ public sealed class KustoParameterMismatchAnalyzer : DiagnosticAnalyzer
                 location,
                 csharpParameters.Count,
                 kustoParameters.Count);
+
             context.ReportDiagnostic(diagnostic);
             return; // Early exit - no point checking type/order if count doesn't match
         }
@@ -140,28 +141,30 @@ public sealed class KustoParameterMismatchAnalyzer : DiagnosticAnalyzer
                     i,
                     csharpParam.Name,
                     kustoParam.Name);
+
                 context.ReportDiagnostic(diagnostic);
                 return; // Stop after first order mismatch
             }
 
             // Check type compatibility
-            if (!IsTypeCompatible(csharpParam.Type, kustoParam.Type))
+            if (!IsTypeCompatible(csharpParam, kustoParam.Type))
             {
                 var diagnostic = Diagnostic.Create(
                     ParameterTypeMismatchRule,
                     location,
                     csharpParam.Name,
-                    csharpParam.Type,
+                    csharpParam.TypeName,
                     kustoParam.Type);
+
                 context.ReportDiagnostic(diagnostic);
             }
         }
     }
 
-    private static List<(string Name, string Type)> GetPrimaryConstructorParameters(
+    private static List<CSharpParameter> GetPrimaryConstructorParameters(
         INamedTypeSymbol typeSymbol)
     {
-        var parameters = new List<(string Name, string Type)>();
+        var parameters = new List<CSharpParameter>();
 
         // For records, parameters are properties
         // For classes with primary constructors (C# 12+), they are also properties
@@ -171,27 +174,31 @@ public sealed class KustoParameterMismatchAnalyzer : DiagnosticAnalyzer
         {
             foreach (var param in primaryConstructor.Parameters)
             {
-                var typeName = GetCSharpTypeName(param.Type);
-                parameters.Add((param.Name, typeName));
+                var type = UnwrapNullable(param.Type);
+                parameters.Add(new CSharpParameter(
+                    param.Name,
+                    GetCSharpTypeName(type),
+                    IsSentAsDynamic(type)));
             }
         }
 
         return parameters;
     }
 
-    private static string GetCSharpTypeName(ITypeSymbol typeSymbol)
+    private static ITypeSymbol UnwrapNullable(ITypeSymbol typeSymbol)
     {
         // Handle nullable value types
         if (typeSymbol is INamedTypeSymbol { IsGenericType: true, OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } namedType)
         {
-            var underlyingType = namedType.TypeArguments[0];
-            return GetCSharpTypeName(underlyingType);
+            return namedType.TypeArguments[0];
         }
 
         // Handle nullable reference types - treat as non-nullable for type matching
-        var nonNullableType = typeSymbol.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+        return typeSymbol.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+    }
 
-        return nonNullableType.SpecialType switch
+    private static string GetCSharpTypeName(ITypeSymbol typeSymbol)
+        => typeSymbol.SpecialType switch
         {
             SpecialType.System_Int64 => "long",
             SpecialType.System_Int32 => "int",
@@ -199,32 +206,65 @@ public sealed class KustoParameterMismatchAnalyzer : DiagnosticAnalyzer
             SpecialType.System_Boolean => "bool",
             SpecialType.System_Double => "double",
             SpecialType.System_Decimal => "decimal",
-            _ => nonNullableType.Name switch
-            {
-                "DateTime" => "DateTime",
-                "Guid" => "Guid",
-                "TimeSpan" => "TimeSpan",
-                _ => nonNullableType.Name,
-            },
+            _ => typeSymbol.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
+        };
+
+    /// <summary>
+    /// Tells whether Atc.Kusto sends a value of <paramref name="typeSymbol"/> as a <c>dynamic</c> literal.
+    /// </summary>
+    /// <remarks>
+    /// Mirrors <c>KustoScriptExtensions.GetCslValue</c>: <c>bool</c>, <c>int</c>, <c>long</c>, <c>decimal</c>,
+    /// <c>double</c>, <c>TimeSpan</c>, <c>DateTime</c>, <c>DateTimeOffset</c>, <c>string</c> and enums are sent
+    /// as scalar literals; everything else is serialized to JSON and sent as <c>dynamic(...)</c>.
+    /// <c>Guid</c> counts as a scalar too, because this rule maps it to <c>guid</c>.
+    /// </remarks>
+    private static bool IsSentAsDynamic(ITypeSymbol typeSymbol)
+    {
+        if (typeSymbol.TypeKind is TypeKind.Enum)
+        {
+            return false;
+        }
+
+        return typeSymbol.SpecialType switch
+        {
+            SpecialType.System_Boolean or SpecialType.System_Int32 or SpecialType.System_Int64
+                or SpecialType.System_Decimal or SpecialType.System_Double or SpecialType.System_String
+                or SpecialType.System_DateTime => false,
+            _ => !IsSystemType(typeSymbol, nameof(TimeSpan)) &&
+                 !IsSystemType(typeSymbol, nameof(DateTimeOffset)) &&
+                 !IsSystemType(typeSymbol, nameof(Guid)),
         };
     }
 
+    private static bool IsSystemType(
+        ITypeSymbol typeSymbol,
+        string name)
+        => typeSymbol.Name == name &&
+           typeSymbol.ContainingNamespace is { Name: "System", ContainingNamespace.IsGlobalNamespace: true };
+
     private static bool IsTypeCompatible(
-        string csharpType,
+        CSharpParameter csharpParameter,
         string kustoType)
     {
+        if (kustoType.Equals("dynamic", StringComparison.OrdinalIgnoreCase))
+        {
+            return csharpParameter.SentAsDynamic;
+        }
+
+        var csharpType = csharpParameter.TypeName;
+
         // Type mapping: C# -> Kusto
         var typeMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             { "long", "long" },
             { "int", "int" },
             { "string", "string" },
-            { "DateTime", "datetime" },
+            { nameof(DateTime), "datetime" },
             { "bool", "bool" },
             { "double", "real" },
             { "decimal", "decimal" },
-            { "Guid", "guid" },
-            { "TimeSpan", "timespan" },
+            { nameof(Guid), "guid" },
+            { nameof(TimeSpan), "timespan" },
         };
 
         if (typeMap.TryGetValue(csharpType, out var expectedKustoType))
@@ -234,5 +274,24 @@ public sealed class KustoParameterMismatchAnalyzer : DiagnosticAnalyzer
 
         // If no mapping found, compare directly (case-insensitive)
         return csharpType.Equals(kustoType, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private sealed class CSharpParameter
+    {
+        public CSharpParameter(
+            string name,
+            string typeName,
+            bool isSentAsDynamic)
+        {
+            Name = name;
+            TypeName = typeName;
+            SentAsDynamic = isSentAsDynamic;
+        }
+
+        public string Name { get; }
+
+        public string TypeName { get; }
+
+        public bool SentAsDynamic { get; }
     }
 }

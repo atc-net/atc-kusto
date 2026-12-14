@@ -23,8 +23,30 @@ The following table shows the expected C# to Kusto type mappings:
 | `decimal`  | `decimal`  |
 | `Guid`     | `guid`     |
 | `TimeSpan` | `timespan` |
+| Any other type, e.g. `IReadOnlyList<string>`, `string[]`, `Dictionary<string, string>`, a record or class | `dynamic` |
 
 **Note**: Nullable C# types (e.g., `long?`, `string?`) are allowed and will be treated as their underlying types for validation purposes. Parameters with default values in Kusto are also acceptable regardless of C# nullability.
+
+### `dynamic` parameters
+
+Atc.Kusto serializes a value to JSON and sends it as a `dynamic(...)` literal unless it is one of the scalar types it sends as its own literal: `bool`, `int`, `long`, `decimal`, `double`, `TimeSpan`, `DateTime`, `DateTimeOffset`, `string` or an enum. A Kusto `dynamic` parameter therefore accepts collections, arrays, dictionaries, records, classes and `object`, and reports those scalar types (and `Guid`) as a mismatch. A `string` holding JSON is sent as a string, not as `dynamic`, so declare the Kusto parameter as `string` and call `parse_json()` on it, or pass the parsed value instead.
+
+```csharp
+// DevicesQuery.cs
+public record DevicesQuery(IReadOnlyList<string> DeviceIds)
+    : KustoScript, IKustoQuery<Device>;
+```
+
+```kusto
+// DevicesQuery.kusto
+declare query_parameters (
+    deviceIds:dynamic
+);
+Devices
+| where DeviceId in (deviceIds)
+```
+
+`["device-1", "device-2"]` is sent as `dynamic(["device-1","device-2"])`, and an empty list as `dynamic([])`.
 
 ## How to fix violations
 

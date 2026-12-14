@@ -4,7 +4,6 @@ namespace Atc.Kusto.Analyzer.Tests.Verifiers;
 /// Verifier for C# analyzers - provides test infrastructure for analyzer verification.
 /// </summary>
 /// <typeparam name="TAnalyzer">The analyzer type.</typeparam>
-[SuppressMessage("", "AsyncFixer01:The method does not need to use async/await", Justification = "OK - Test code")]
 internal static class CSharpAnalyzerVerifier<TAnalyzer>
     where TAnalyzer : DiagnosticAnalyzer, new()
 {

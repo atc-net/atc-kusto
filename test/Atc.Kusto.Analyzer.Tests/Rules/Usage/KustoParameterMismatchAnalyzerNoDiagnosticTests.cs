@@ -4,8 +4,6 @@ namespace Atc.Kusto.Analyzer.Tests.Rules.Usage;
 using AnalyzerVerifier = CSharpAnalyzerVerifier<KustoParameterMismatchAnalyzer>;
 #pragma warning restore SA1135 // Using directives must be qualified
 
-[SuppressMessage("", "AsyncFixer01:The method does not need to use async/await", Justification = "OK - Test code")]
-[SuppressMessage("Naming", "MA0048:File name must match type name", Justification = "OK - Partial class")]
 public sealed partial class KustoParameterMismatchAnalyzerTests
 {
     [Fact]
