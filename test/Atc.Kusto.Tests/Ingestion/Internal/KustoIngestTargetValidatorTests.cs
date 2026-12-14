@@ -161,6 +161,36 @@ public sealed class KustoIngestTargetValidatorTests
         act.Should().Throw<InvalidOperationException>().WithMessage("*(default)*");
     }
 
+    [Theory]
+    [InlineData("http://localhost:8080")]
+    [InlineData("HTTP://kusto:8080")]
+    public void ValidateConnection_Allows_An_Http_HostAddress_Without_Credential(
+        string hostAddress)
+    {
+        // Arrange
+        var options = new AtcKustoOptions { HostAddress = new Uri(hostAddress) };
+
+        // Act
+        var act = () => KustoIngestTargetValidator.ValidateConnection(options, connectionName: null);
+
+        // Assert
+        act.Should().NotThrow();
+    }
+
+    [Fact]
+    public void ValidateConnection_Throws_For_An_Http_HostAddress_With_Upload_Containers_But_No_Credential()
+    {
+        // Arrange
+        var options = new AtcKustoOptions { HostAddress = new Uri("http://localhost:8080") };
+        options.IngestUploadContainers.Add(new Uri("https://account.blob.core.windows.net/ingest"));
+
+        // Act
+        var act = () => KustoIngestTargetValidator.ValidateConnection(options, "Emulator");
+
+        // Assert
+        act.Should().Throw<InvalidOperationException>().WithMessage("*IngestUploadContainers*Credential*Emulator*");
+    }
+
     [Theory, AutoNSubstituteData]
     public void ValidateConnection_Allows_HostAddress_And_Credential(
         Azure.Core.TokenCredential credential)

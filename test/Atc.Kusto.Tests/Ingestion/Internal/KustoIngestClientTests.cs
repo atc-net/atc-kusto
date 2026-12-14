@@ -123,6 +123,36 @@ public sealed class KustoIngestClientTests
         result.Errors.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(IngestionMode.Streaming)]
+    [InlineData(IngestionMode.ManagedStreaming)]
+    [InlineData(IngestionMode.Queued)]
+    public void Ctor_Builds_Without_Credential_For_An_Http_Cluster(
+        IngestionMode mode)
+    {
+        // Arrange
+        var clusterUri = new Uri("http://localhost:8080");
+
+        // Act
+        var act = () =>
+        {
+            using var sut = new KustoIngestClient(clusterUri, credential: null, [], mode);
+        };
+
+        // Assert
+        act.Should().NotThrow();
+    }
+
+    [Fact]
+    public void Ctor_Throws_Without_Credential_For_An_Https_Cluster()
+    {
+        // Act
+        var act = () => new KustoIngestClient(ClusterUri, credential: null, [], IngestionMode.Streaming);
+
+        // Assert
+        act.Should().Throw<ArgumentNullException>().WithParameterName("credential");
+    }
+
     [Fact]
     public void Ctor_Throws_For_Unsupported_Mode()
     {

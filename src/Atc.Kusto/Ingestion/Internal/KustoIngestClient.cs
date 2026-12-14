@@ -59,30 +59,44 @@ internal sealed class KustoIngestClient : IKustoIngestClient
     /// client for <paramref name="mode"/>.
     /// </summary>
     /// <param name="clusterUri">The cluster URI, e.g. <c>https://mycluster.westeurope.kusto.windows.net</c>.</param>
-    /// <param name="credential">The credential used for the cluster and for any upload containers.</param>
+    /// <param name="credential">
+    /// The credential used for any upload containers, and for the cluster unless <paramref name="clusterUri"/> is
+    /// <c>http://</c>. Over http (e.g. the Kusto emulator) the SDK refuses authentication, so the cluster is reached
+    /// without it, and the credential may be <see langword="null"/> when there are no upload containers.
+    /// </param>
     /// <param name="uploadContainers">
     /// Blob containers that queued and managed-streaming ingestion upload to, typically privately
     /// reachable containers for clusters behind a private endpoint. Empty uses the SDK's default
     /// Kusto-internal storage. Ignored for <see cref="IngestionMode.Streaming"/>.
     /// </param>
     /// <param name="mode">The ingestion mode the client is built for.</param>
-    /// <exception cref="ArgumentNullException">Thrown when a reference argument is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException">
+    /// Thrown when <paramref name="clusterUri"/> or <paramref name="uploadContainers"/> is <see langword="null"/>, or
+    /// <paramref name="credential"/> is <see langword="null"/> although the cluster or the upload containers need it.
+    /// </exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="mode"/> is not a defined value.</exception>
     public KustoIngestClient(
         Uri clusterUri,
-        TokenCredential credential,
+        TokenCredential? credential,
         IList<Uri> uploadContainers,
         IngestionMode mode)
     {
         ArgumentNullException.ThrowIfNull(clusterUri);
-        ArgumentNullException.ThrowIfNull(credential);
         ArgumentNullException.ThrowIfNull(uploadContainers);
 
-        uploader = CreateUploader(uploadContainers, credential, mode);
+        // Over plain HTTP the SDK refuses authentication, so the cluster (e.g. the Kusto emulator) is reached without it.
+        var clusterCredential = KustoAddress.IsHttp(clusterUri)
+            ? null
+            : credential ?? throw new ArgumentNullException(nameof(credential));
+
+        // Streaming uploads nothing, and without upload containers the SDK uses its default (Kusto-internal) storage.
+        uploader = mode == IngestionMode.Streaming || uploadContainers.Count == 0
+            ? null
+            : CreateUploader(uploadContainers, credential ?? throw new ArgumentNullException(nameof(credential)));
 
         try
         {
-            client = CreateClient(clusterUri, credential, mode, uploader);
+            client = CreateClient(clusterUri, clusterCredential, mode, uploader);
         }
         catch
         {
@@ -367,18 +381,10 @@ internal sealed class KustoIngestClient : IKustoIngestClient
         }
     }
 
-    private static IUploader? CreateUploader(
+    private static IUploader CreateUploader(
         IList<Uri> uploadContainers,
-        TokenCredential credential,
-        IngestionMode mode)
+        TokenCredential credential)
     {
-        // Streaming uploads nothing; an empty list means the SDK's default (Kusto-internal) storage.
-        if (mode == IngestionMode.Streaming ||
-            uploadContainers.Count == 0)
-        {
-            return null;
-        }
-
         var builder = UserContainersUploaderBuilder.Create();
 
         foreach (var container in uploadContainers)
@@ -389,18 +395,22 @@ internal sealed class KustoIngestClient : IKustoIngestClient
         return builder.Build();
     }
 
+    /// <param name="clusterUri">The cluster URI.</param>
+    /// <param name="credential">The credential for the cluster; <see langword="null"/> builds the client without authentication.</param>
+    /// <param name="mode">The ingestion mode.</param>
+    /// <param name="uploader">The uploader for user-supplied upload containers, if any.</param>
     private static IIngest CreateClient(
         Uri clusterUri,
-        TokenCredential credential,
+        TokenCredential? credential,
         IngestionMode mode,
         IUploader? uploader)
     {
         switch (mode)
         {
             case IngestionMode.Streaming:
-                return StreamingIngestClientBuilder
-                    .Create(clusterUri)
-                    .WithAuthentication(credential)
+                return Authenticate(
+                        StreamingIngestClientBuilder.Create(clusterUri),
+                        credential)
                     .Build();
 
             case IngestionMode.ManagedStreaming:
@@ -410,9 +420,9 @@ internal sealed class KustoIngestClient : IKustoIngestClient
                 // We set true so it falls back to queued instead, matching IngestionMode.ManagedStreaming's
                 // documented "streaming with fallback to queued"; the result then reports Queued.
                 // Callers who want a hard failure use IngestionMode.Streaming.
-                var builder = ManagedStreamingIngestClientBuilder
-                    .Create(clusterUri)
-                    .WithAuthentication(credential)
+                var builder = Authenticate(
+                        ManagedStreamingIngestClientBuilder.Create(clusterUri),
+                        credential)
                     .WithManagedStreamingPolicy(new ManagedStreamingPolicy
                     {
                         ContinueWhenStreamingIngestionUnavailable = true,
@@ -425,9 +435,9 @@ internal sealed class KustoIngestClient : IKustoIngestClient
 
             case IngestionMode.Queued:
             {
-                var builder = QueuedIngestClientBuilder
-                    .Create(clusterUri)
-                    .WithAuthentication(credential);
+                var builder = Authenticate(
+                        QueuedIngestClientBuilder.Create(clusterUri),
+                        credential);
 
                 return uploader is null
                     ? builder.Build()
@@ -438,4 +448,12 @@ internal sealed class KustoIngestClient : IKustoIngestClient
                 throw new ArgumentOutOfRangeException(nameof(mode), mode, "Unsupported ingestion mode.");
         }
     }
+
+    private static T Authenticate<T>(
+        SpecifyAuthBuilderBase<T> builder,
+        TokenCredential? credential)
+        where T : SpecifyAuthBuilderBase<T>
+        => credential is null
+            ? builder.WithNoAuthentication()
+            : builder.WithAuthentication(credential);
 }

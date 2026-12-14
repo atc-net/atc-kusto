@@ -1,6 +1,6 @@
 namespace Atc.Kusto.Providers.Internal;
 
-public sealed class KustoClientProvider : IDisposable, IKustoClientProvider, IKustoIngestClientProvider
+public sealed partial class KustoClientProvider : IDisposable, IKustoClientProvider, IKustoIngestClientProvider
 {
     private readonly ConcurrentDictionary<ClientCacheKey, Lazy<ICslQueryProvider>> queryClients = new();
     private readonly ConcurrentDictionary<ClientCacheKey, Lazy<ICslAdminProvider>> adminClients = new();
@@ -17,7 +17,19 @@ public sealed class KustoClientProvider : IDisposable, IKustoClientProvider, IKu
     /// </summary>
     /// <param name="monitor">The options monitor resolving <see cref="AtcKustoOptions"/> per named connection.</param>
     public KustoClientProvider(IOptionsMonitor<AtcKustoOptions> monitor)
-        : this(monitor, new KustoIngestClientFactory(), new KustoDataClientFactory())
+        : this(monitor, NullLogger<KustoClientProvider>.Instance)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="KustoClientProvider"/> class with a logger.
+    /// </summary>
+    /// <param name="monitor">The options monitor resolving <see cref="AtcKustoOptions"/> per named connection.</param>
+    /// <param name="logger">The logger, e.g. for a <see cref="AtcKustoOptions.Credential"/> that is not used over http.</param>
+    public KustoClientProvider(
+        IOptionsMonitor<AtcKustoOptions> monitor,
+        ILogger<KustoClientProvider> logger)
+        : this(monitor, new KustoIngestClientFactory(), new KustoDataClientFactory(), logger)
     {
     }
 
@@ -32,14 +44,17 @@ public sealed class KustoClientProvider : IDisposable, IKustoClientProvider, IKu
     /// <param name="monitor">The options monitor resolving <see cref="AtcKustoOptions"/> per named connection.</param>
     /// <param name="ingestClientFactory">The factory that creates ingest clients.</param>
     /// <param name="dataClientFactory">The factory that creates query and admin clients.</param>
+    /// <param name="logger">The logger; <see langword="null"/> logs nothing.</param>
     internal KustoClientProvider(
         IOptionsMonitor<AtcKustoOptions> monitor,
         IKustoIngestClientFactory ingestClientFactory,
-        IKustoDataClientFactory dataClientFactory)
+        IKustoDataClientFactory dataClientFactory,
+        ILogger<KustoClientProvider>? logger = null)
     {
         this.monitor = monitor;
         this.ingestClientFactory = ingestClientFactory;
         this.dataClientFactory = dataClientFactory;
+        this.logger = logger ?? NullLogger<KustoClientProvider>.Instance;
     }
 
     /// <inheritdoc />
@@ -119,9 +134,19 @@ public sealed class KustoClientProvider : IDisposable, IKustoClientProvider, IKu
         var options = monitor.Get(ingestClientCacheKey.ConnectionName);
         KustoIngestTargetValidator.ValidateConnection(options, ingestClientCacheKey.ConnectionName);
 
+        var hostAddress = options.HostAddress!;
+        if (options.Credential is not null &&
+            KustoAddress.IsHttp(hostAddress))
+        {
+            // KustoIngestClient leaves the credential out for the cluster; it still uses it for upload containers.
+            LogCredentialNotUsedOverHttp(
+                ingestClientCacheKey.ConnectionName ?? DefaultConnectionName,
+                hostAddress.OriginalString);
+        }
+
         return ingestClientFactory.Create(
-            options.HostAddress!,
-            options.Credential!,
+            hostAddress,
+            options.Credential,
             options.IngestUploadContainers,
             ingestClientCacheKey.Mode);
     }
@@ -138,10 +163,18 @@ public sealed class KustoClientProvider : IDisposable, IKustoClientProvider, IKu
     /// Builds the connection string for a query or admin client.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// The database is the per-call <see cref="ClientCacheKey.DatabaseName"/> when given, otherwise
     /// <see cref="AtcKustoOptions.DatabaseName"/>. A <see cref="AtcKustoOptions.HostAddress"/> needs one of
     /// them; a <see cref="AtcKustoOptions.ConnectionString"/> keeps its own database (or the SDK default)
     /// when neither is set.
+    /// </para>
+    /// <para>
+    /// <see cref="AtcKustoOptions.Credential"/> is not applied to an <c>http://</c> data source, e.g. the Kusto
+    /// emulator: the SDK refuses Entra ID authentication over http, so a token is never sent unencrypted.
+    /// The check runs on the built data source, so it covers both <see cref="AtcKustoOptions.HostAddress"/> and
+    /// <see cref="AtcKustoOptions.ConnectionString"/>.
+    /// </para>
     /// </remarks>
     private KustoConnectionStringBuilder GetConnectionString(
         ClientCacheKey clientCacheKey)
@@ -168,9 +201,21 @@ public sealed class KustoClientProvider : IDisposable, IKustoClientProvider, IKu
             builder.InitialCatalog = databaseName;
         }
 
-        return options.Credential is { } credential
-            ? builder.WithAadAzureTokenCredentialsAuthentication(credential)
-            : builder;
+        if (options.Credential is null)
+        {
+            return builder;
+        }
+
+        if (KustoAddress.IsHttp(builder.DataSource))
+        {
+            LogCredentialNotUsedOverHttp(
+                clientCacheKey.ConnectionName ?? DefaultConnectionName,
+                builder.DataSource);
+
+            return builder;
+        }
+
+        return builder.WithAadAzureTokenCredentialsAuthentication(options.Credential);
     }
 
     /// <summary>
