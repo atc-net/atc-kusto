@@ -47,6 +47,37 @@ public sealed class KustoProcessorTests
     }
 
     [Theory, AutoNSubstituteData]
+    internal async Task ExecuteCommand_Passes_The_Options_To_The_Factory(
+        [Frozen] IScriptHandlerFactory factory,
+        IKustoCommand command,
+        IScriptHandler scriptHandler,
+        KustoProcessor sut,
+        AtcCommandOptions options,
+        CancellationToken cancellationToken)
+    {
+        // Arrange
+        factory
+            .Create(command, sut.ConnectionName, sut.DatabaseName, options)
+            .Returns(scriptHandler);
+
+        // Act
+        await sut.ExecuteCommand(command, options, cancellationToken);
+
+        // Assert
+        factory
+            .Received(1)
+            .Create(
+                command,
+                sut.ConnectionName,
+                sut.DatabaseName,
+                options);
+
+        await scriptHandler
+            .Received(1)
+            .Execute(cancellationToken);
+    }
+
+    [Theory, AutoNSubstituteData]
     internal async Task ExecuteQuery_ShouldCallScriptHandlerExecute(
         [Frozen] IScriptHandlerFactory factory,
         IKustoQuery<TestRecord> query,

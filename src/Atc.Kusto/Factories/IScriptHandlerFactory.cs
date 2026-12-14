@@ -16,11 +16,15 @@ public interface IScriptHandlerFactory
     /// <param name="databaseName">
     /// Optional database name; the default database is used when <see langword="null"/>.
     /// </param>
+    /// <param name="options">
+    /// Optional command-execution options; default options are applied when <see langword="null"/>.
+    /// </param>
     /// <returns>An instance of <see cref="IScriptHandler"/> capable of executing the command.</returns>
     IScriptHandler Create(
         IKustoCommand command,
         string? connectionName = null,
-        string? databaseName = null);
+        string? databaseName = null,
+        AtcCommandOptions? options = null);
 
     /// <summary>
     /// Creates an <see cref="IScriptHandler{T}"/> that executes a Kusto query and returns a single result of type <typeparamref name="T"/>.

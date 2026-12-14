@@ -61,4 +61,40 @@ public sealed class ClientRequestPropertiesExtensionsTests
         Assert.True(props.TryGetOptionValue<int>(ClientRequestProperties.OptionTruncationMaxSize, out var truncationMaxSize));
         Assert.Equal(2048, truncationMaxSize);
     }
+
+    [Fact]
+    public void SetCommandOptions_WithOptions_SetsServerTimeoutAndQueryParameterLogging()
+    {
+        // Arrange
+        var props = new ClientRequestProperties();
+        var options = new AtcCommandOptions
+        {
+            CommandTimeout = TimeSpan.FromMinutes(30),
+            LogQueryParameters = true,
+        };
+
+        // Act
+        props.SetCommandOptions(options);
+
+        // Assert
+        Assert.True(props.TryGetOptionValue<TimeSpan>(ClientRequestProperties.OptionServerTimeout, out var serverTimeout));
+        Assert.Equal(TimeSpan.FromMinutes(30), serverTimeout);
+
+        Assert.True(props.TryGetOptionValue<bool>(ClientRequestProperties.OptionQueryLogQueryParameters, out var logQueryParameters));
+        Assert.True(logQueryParameters);
+    }
+
+    [Fact]
+    public void SetCommandOptions_WithDefaultOptions_SetsNoOptions()
+    {
+        // Arrange
+        var props = new ClientRequestProperties();
+
+        // Act
+        props.SetCommandOptions(new AtcCommandOptions());
+
+        // Assert
+        Assert.False(props.HasOption(ClientRequestProperties.OptionServerTimeout));
+        Assert.False(props.HasOption(ClientRequestProperties.OptionQueryLogQueryParameters));
+    }
 }
