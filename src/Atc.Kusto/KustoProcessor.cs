@@ -21,8 +21,18 @@ public sealed class KustoProcessor : IKustoProcessor
     public string? DatabaseName { get; }
 
     /// <inheritdoc />
+    public Task ExecuteCommand(
+        IKustoCommand command,
+        CancellationToken cancellationToken = default)
+        => ExecuteCommand(
+            command,
+            options: null,
+            cancellationToken);
+
+    /// <inheritdoc />
     public async Task ExecuteCommand(
         IKustoCommand command,
+        AtcCommandOptions? options,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -31,7 +41,8 @@ public sealed class KustoProcessor : IKustoProcessor
             .Create(
                 command,
                 ConnectionName,
-                DatabaseName)
+                DatabaseName,
+                options)
             .Execute(cancellationToken);
     }
 

@@ -30,12 +30,14 @@ internal sealed class ScriptHandlerFactory : IScriptHandlerFactory
     public IScriptHandler Create(
         IKustoCommand command,
         string? connectionName = null,
-        string? databaseName = null)
+        string? databaseName = null,
+        AtcCommandOptions? options = null)
         => new SimpleCommandHandler(
             clientProvider.GetAdminClient(
                 connectionName,
                 databaseName),
-            command);
+            command,
+            options ?? new AtcCommandOptions());
 
     /// <inheritdoc />
     public IScriptHandler<T> Create<T>(

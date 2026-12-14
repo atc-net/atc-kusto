@@ -36,6 +36,65 @@ public sealed class SimpleCommandHandlerTests
     }
 
     [Theory, AutoNSubstituteData]
+    internal async Task Execute_Sends_The_Command_Options_As_Request_Properties(
+        ICslAdminProvider adminProvider,
+        IKustoCommand command,
+        CancellationToken cancellationToken)
+    {
+        // Arrange
+        var options = new AtcCommandOptions
+        {
+            CommandTimeout = TimeSpan.FromMinutes(30),
+            LogQueryParameters = true,
+        };
+
+        ClientRequestProperties? sent = null;
+        adminProvider
+            .ExecuteControlCommandAsync(
+                Arg.Any<string?>(),
+                Arg.Any<string>(),
+                Arg.Do<ClientRequestProperties>(p => sent = p))
+            .Returns(Substitute.For<IDataReader>());
+
+        var sut = new SimpleCommandHandler(adminProvider, command, options);
+
+        // Act
+        await sut.Execute(cancellationToken);
+
+        // Assert
+        sent.Should().NotBeNull();
+
+        sent!.TryGetOptionValue<TimeSpan>(ClientRequestProperties.OptionServerTimeout, out var timeout).Should().BeTrue();
+        timeout.Should().Be(TimeSpan.FromMinutes(30));
+
+        sent.TryGetOptionValue<bool>(ClientRequestProperties.OptionQueryLogQueryParameters, out var logQueryParameters).Should().BeTrue();
+        logQueryParameters.Should().BeTrue();
+    }
+
+    [Theory, AutoNSubstituteData]
+    internal async Task Execute_Sends_No_Request_Options_With_Default_Command_Options(
+        ICslAdminProvider adminProvider,
+        IKustoCommand command,
+        CancellationToken cancellationToken)
+    {
+        // Arrange
+        var sut = new SimpleCommandHandler(adminProvider, command, new AtcCommandOptions());
+
+        // Act
+        await sut.Execute(cancellationToken);
+
+        // Assert
+        _ = adminProvider
+            .Received(1)
+            .ExecuteControlCommandAsync(
+                Arg.Is<string?>(x => x == null),
+                Arg.Any<string>(),
+                Arg.Is<ClientRequestProperties>(p
+                    => !p.HasOption(ClientRequestProperties.OptionServerTimeout) &&
+                       !p.HasOption(ClientRequestProperties.OptionQueryLogQueryParameters)));
+    }
+
+    [Theory, AutoNSubstituteData]
     internal async Task Execute_Does_Not_Send_The_Command_When_Already_Cancelled(
         [Frozen] ICslAdminProvider adminProvider,
         SimpleCommandHandler sut)

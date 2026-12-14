@@ -39,6 +39,30 @@ public static class ClientRequestPropertiesExtensions
         => clientRequestProperties.SetBaseQueryOptions(queryOptions);
 
     /// <summary>
+    /// Applies <see cref="AtcCommandOptions"/> to the supplied <paramref name="clientRequestProperties"/>.
+    /// </summary>
+    /// <param name="clientRequestProperties">Target request‑properties instance.</param>
+    /// <param name="commandOptions">Options to apply.</param>
+    /// <exception cref="ArgumentNullException">Thrown when either argument is <see langword="null"/>.</exception>
+    public static void SetCommandOptions(
+        this ClientRequestProperties clientRequestProperties,
+        AtcCommandOptions commandOptions)
+    {
+        ArgumentNullException.ThrowIfNull(clientRequestProperties);
+        ArgumentNullException.ThrowIfNull(commandOptions);
+
+        if (commandOptions.CommandTimeout.HasValue)
+        {
+            clientRequestProperties.SetOption(ClientRequestProperties.OptionServerTimeout, commandOptions.CommandTimeout.Value);
+        }
+
+        if (commandOptions.LogQueryParameters)
+        {
+            clientRequestProperties.SetOption(ClientRequestProperties.OptionQueryLogQueryParameters, value: true);
+        }
+    }
+
+    /// <summary>
     /// Core helper that maps values from <see cref="AtcQueryOptionsBase"/> into the corresponding
     /// Kusto request‑property options.
     /// </summary>

@@ -7,13 +7,16 @@ internal sealed class SimpleCommandHandler : IScriptHandler
 {
     private readonly ICslAdminProvider adminProvider;
     private readonly IKustoCommand command;
+    private readonly AtcCommandOptions commandOptions;
 
     public SimpleCommandHandler(
         ICslAdminProvider adminProvider,
-        IKustoCommand command)
+        IKustoCommand command,
+        AtcCommandOptions commandOptions)
     {
         this.adminProvider = adminProvider;
         this.command = command;
+        this.commandOptions = commandOptions;
     }
 
     /// <summary>
@@ -45,11 +48,15 @@ internal sealed class SimpleCommandHandler : IScriptHandler
 
         try
         {
+            var clientRequestProperties = command.GetClientRequestProperties();
+
+            clientRequestProperties.SetCommandOptions(commandOptions);
+
             using var reader = await adminProvider
                 .ExecuteControlCommandAsync(
                     databaseName: null,
                     commandText,
-                    command.GetClientRequestProperties());
+                    clientRequestProperties);
 
             activity?.SetStatus(ActivityStatusCode.Ok);
         }

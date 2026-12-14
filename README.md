@@ -65,6 +65,7 @@ The library provides a streamlined interface for handling Kusto operations, maki
   - [Examples](#examples)
 - [Per-call query options](#per-call-query-options)
   - [Query Timeout](#query-timeout)
+  - [Command options](#command-options)
 - [Telemetry](#telemetry)
   - [Enabling Telemetry](#enabling-telemetry)
   - [Activity Spans](#activity-spans)
@@ -297,6 +298,18 @@ declare query_parameters (
 ;
 Devices
 | where DeviceId in (deviceIds)
+```
+
+A management command (`KustoCommand`) can declare query parameters in the same way, for example in the query part of `.set-or-append`:
+
+```kusto
+.set-or-append DailyTotals <|
+    declare query_parameters (
+        fromUtc:datetime,
+        toUtc:datetime,
+        deviceIds:dynamic)
+    ;
+    CalculateDailyTotals(fromUtc, toUtc, deviceIds)
 ```
 
 #### Reading the result yourself
@@ -1314,6 +1327,28 @@ await foreach (var row in processor.ExecuteStreamingQuery(new LargeDataQuery(), 
 ```
 
 **Default behavior:** When `QueryTimeout` is not set (null), the Kusto server default timeout of approximately 4 minutes applies.
+
+### Command options
+
+`ExecuteCommand` takes an `AtcCommandOptions`:
+
+| Option | Kusto request property | What it does |
+| --- | --- | --- |
+| `CommandTimeout` | `servertimeout` | How long the cluster runs the command before it times out. Default: the Kusto default for management commands, 10 minutes. At most 1 hour. |
+| `LogQueryParameters` | `query_log_query_parameters` | Logs the values of the command's query parameters. `.show commands` and `.show commands-and-queries` then show them under `Parameters` in the `ClientRequestProperties` column; without it they show `*****`. Default `false`. The values are stored on the cluster, so leave it off for sensitive parameters. |
+
+```csharp
+var options = new AtcCommandOptions
+{
+    CommandTimeout = TimeSpan.FromMinutes(30),
+    LogQueryParameters = true,
+};
+
+await processor.ExecuteCommand(
+    new AppendDailyTotalsCommand(fromUtc, toUtc, deviceIds),
+    options,
+    cancellationToken);
+```
 
 ## Telemetry
 
