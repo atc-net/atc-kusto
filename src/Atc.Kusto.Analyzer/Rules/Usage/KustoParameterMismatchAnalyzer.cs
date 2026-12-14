@@ -214,9 +214,8 @@ public sealed class KustoParameterMismatchAnalyzer : DiagnosticAnalyzer
     /// </summary>
     /// <remarks>
     /// Mirrors <c>KustoScriptExtensions.GetCslValue</c>: <c>bool</c>, <c>int</c>, <c>long</c>, <c>decimal</c>,
-    /// <c>double</c>, <c>TimeSpan</c>, <c>DateTime</c>, <c>DateTimeOffset</c>, <c>string</c> and enums are sent
-    /// as scalar literals; everything else is serialized to JSON and sent as <c>dynamic(...)</c>.
-    /// <c>Guid</c> counts as a scalar too, because this rule maps it to <c>guid</c>.
+    /// <c>double</c>, <c>TimeSpan</c>, <c>DateTime</c>, <c>DateTimeOffset</c>, <c>Guid</c>, <c>string</c> and enums
+    /// are sent as scalar literals; everything else is serialized to JSON and sent as <c>dynamic(...)</c>.
     /// </remarks>
     private static bool IsSentAsDynamic(ITypeSymbol typeSymbol)
     {

@@ -66,6 +66,7 @@ public static class KustoScriptExtensions
             TimeSpan t => CslTimeSpanLiteral.AsCslString(t),
             DateTime d => CslDateTimeLiteral.AsCslString(d),
             DateTimeOffset d => CslDateTimeLiteral.AsCslString(d.UtcDateTime),
+            Guid g => CslGuidLiteral.AsCslString(g),
             string s => CslStringLiteral.AsCslString(s),
             Enum e => CslStringLiteral.AsCslString(Enum.GetName(e.GetType(), e)),
             { } o => CslDynamicLiteral.AsCslString(Newtonsoft.Json.Linq.JToken.FromObject(o, Serializer)),
