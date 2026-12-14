@@ -45,7 +45,7 @@ public sealed class StreamingMappingParityTests
     public enum ProviderType
     {
         Unknown,
-        Monta,
+        External,
     }
 
     [Fact]
@@ -134,10 +134,10 @@ public sealed class StreamingMappingParityTests
     public void A_Device_Row_Maps_To_The_Same_Device_In_Every_Path(
         bool hasParent)
     {
-        // Arrange - shaped like the rows of kl-iot-insights-api's ListDevicesQuery
+        // Arrange - shaped like the rows of a device list query
         const string id = "74be27de-1e4e-49d9-b579-fe0b331d3642";
         const string parentId = "0b5c4a8e-3f0d-4c1e-9a3b-2d6f7e8a9b10";
-        const string providerData = """{"ProviderDeviceId":"cp-42","ProviderName":"Monta","ProviderType":"Monta"}""";
+        const string providerData = """{"ProviderDeviceId":"cp-42","ProviderName":"Provider A","ProviderType":"External"}""";
         const string properties = """[{"Key":"Power","Value":"22","ValueType":"int","UnitOfMeasurement":"kW"},{"Key":"Site","Value":"HQ","ValueType":"string","UnitOfMeasurement":""}]""";
 
         var expected = new Device(
@@ -148,7 +148,7 @@ public sealed class StreamingMappingParityTests
             "Brand",
             string.Empty,
             "SN-1",
-            new ProviderData("cp-42", "Monta", ProviderType.Monta),
+            new ProviderData("cp-42", "Provider A", ProviderType.External),
             [
                 new DeviceProperty("Power", "22", "int", "kW"),
                 new DeviceProperty("Site", "HQ", "string", string.Empty),
