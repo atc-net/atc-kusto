@@ -14,6 +14,7 @@ public sealed class KustoScriptExtensionsTests
         { new DateTime(1, 2, 3, 4, 5, 6, DateTimeKind.Utc), "datetime(0001-02-03T04:05:06.0000000Z)" },
         { new DateTimeOffset(1, 2, 3, 4, 5, 6, TimeSpan.Zero), "datetime(0001-02-03T04:05:06.0000000Z)" },
         { "string", "\"string\"" },
+        { new Guid("11111111-2222-3333-4444-555555555555"), "guid(11111111-2222-3333-4444-555555555555)" },
         { new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { { "key", "value" } }, "dynamic({\"key\":\"value\"})" },
     };
 

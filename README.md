@@ -290,6 +290,16 @@ Customers
 | where isnull(customerId) or CustomerKey == customerId
 ```
 
+A `Guid` is sent as a `guid` literal, so declare it as `guid`:
+
+```kusto
+declare query_parameters (
+    deviceId:guid)
+;
+Devices
+| where DeviceId == deviceId
+```
+
 A collection, array, dictionary, record or class is serialized to JSON and sent as a `dynamic` literal, so declare it as `dynamic`. An `IReadOnlyList<string>` with `device-1` and `device-2` is sent as `dynamic(["device-1","device-2"])`, and an empty list as `dynamic([])`:
 
 ```kusto
