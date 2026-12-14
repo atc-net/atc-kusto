@@ -289,6 +289,16 @@ Customers
 | where isnull(customerId) or CustomerKey == customerId
 ```
 
+A collection, array, dictionary, record or class is serialized to JSON and sent as a `dynamic` literal, so declare it as `dynamic`. An `IReadOnlyList<string>` with `device-1` and `device-2` is sent as `dynamic(["device-1","device-2"])`, and an empty list as `dynamic([])`:
+
+```kusto
+declare query_parameters (
+    deviceIds:dynamic)
+;
+Devices
+| where DeviceId in (deviceIds)
+```
+
 #### Reading the result yourself
 
 To return something other than an array, implement `IKustoQuery<T>` and its `ReadResult` method yourself. For example, to return a single team, or `null` when there is none:

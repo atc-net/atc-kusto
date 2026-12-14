@@ -1,7 +1,5 @@
 namespace Atc.Kusto.Analyzer.CodeFixes.Tests;
 
-[SuppressMessage("Design", "MA0048:File name must match type name", Justification = "Test class naming convention")]
-[SuppressMessage("Blocker Code Smell", "S2699:Tests should include assertions", Justification = "Roslyn test framework handles assertions internally")]
 public class MissingKustoScriptResourceCodeFixProviderTests
 {
     [Fact]

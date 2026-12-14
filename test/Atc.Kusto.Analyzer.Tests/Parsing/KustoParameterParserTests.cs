@@ -200,6 +200,7 @@ public sealed class KustoParameterParserTests
     [InlineData("guid")]
     [InlineData("timespan")]
     [InlineData("decimal")]
+    [InlineData("dynamic")]
     public void ParseParameters_VariousTypes_ParsesCorrectly(string kustoType)
     {
         // Arrange
@@ -255,6 +256,9 @@ public sealed class KustoParameterParserTests
     [InlineData("value:long = -100")]
     [InlineData("value:long = long(null)")]
     [InlineData("value:datetime = datetime(null)")]
+    [InlineData("ids:dynamic = dynamic([])")]
+    [InlineData("ids:dynamic = dynamic([\"a\", \"b\"])")]
+    [InlineData("filter:dynamic = dynamic({\"name\": \"a\", \"limit\": 10})")]
     public void ParseParameters_DefaultValues_SetsHasDefaultValueTrue(
         string parameterDeclaration)
     {
