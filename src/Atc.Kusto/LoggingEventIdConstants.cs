@@ -50,4 +50,9 @@ public static class LoggingEventIdConstants
         public const int Skipped = 80_030;
         public const int Failed = 80_040;
     }
+
+    internal static class KustoClientProvider
+    {
+        public const int CredentialNotUsedOverHttp = 90_000;
+    }
 }

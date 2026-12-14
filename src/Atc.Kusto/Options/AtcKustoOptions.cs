@@ -6,6 +6,14 @@ public class AtcKustoOptions
 
     public string? DatabaseName { get; set; }
 
+    /// <summary>
+    /// Gets or sets the credential used to sign in to the cluster with Entra ID.
+    /// </summary>
+    /// <remarks>
+    /// Not used for an <c>http://</c> address, e.g. the Kusto emulator: the Kusto SDK refuses Entra ID over http,
+    /// so the cluster is reached without authentication and this is logged once per client. The same configuration
+    /// therefore works in Azure and against the emulator. Ingestion upload containers still use it.
+    /// </remarks>
     public TokenCredential? Credential { get; set; }
 
     public string? ConnectionString { get; set; }

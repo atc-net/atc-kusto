@@ -101,25 +101,45 @@ internal static class KustoIngestTargetValidator
     /// Validates that a connection is configured in a shape that supports ingestion.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// The Ingest V2 builders take a cluster URI and a <see cref="TokenCredential"/>, so a connection
     /// configured only with a connection string, or without a credential, can query but not ingest.
     /// This is a configuration error, so it throws rather than being reported as a failed result.
+    /// </para>
+    /// <para>
+    /// An <c>http://</c> <see cref="AtcKustoOptions.HostAddress"/> (e.g. the Kusto emulator) needs no credential,
+    /// because the credential is not used for the cluster over http. Upload containers still need one.
+    /// </para>
     /// </remarks>
     /// <param name="options">The resolved connection options.</param>
     /// <param name="connectionName">The connection name, used in the message; <see langword="null"/> for the default.</param>
-    /// <exception cref="InvalidOperationException">Thrown when HostAddress or Credential is missing.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when HostAddress is missing, when Credential is missing for an address that is not <c>http://</c>,
+    /// or when an <c>http://</c> connection has upload containers but no Credential.
+    /// </exception>
     public static void ValidateConnection(
         AtcKustoOptions options,
         string? connectionName)
     {
         ArgumentNullException.ThrowIfNull(options);
 
+        var name = connectionName ?? "(default)";
+        var isHttp = KustoAddress.IsHttp(options.HostAddress);
+
         if (options.HostAddress is null ||
-            options.Credential is null)
+            (options.Credential is null && !isHttp))
         {
             throw new InvalidOperationException(
-                $"Ingestion requires both HostAddress and Credential for kusto connection: {connectionName ?? "(default)"}. " +
+                $"Ingestion requires both HostAddress and Credential for kusto connection: {name}. " +
                 "ConnectionString-only or credential-less configurations are not supported for ingestion.");
+        }
+
+        if (options.Credential is null &&
+            options.IngestUploadContainers.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"IngestUploadContainers need a Credential for kusto connection: {name}. " +
+                "Over http the Credential is not used for the cluster, but it is still used for the upload containers.");
         }
     }
 }

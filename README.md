@@ -14,6 +14,7 @@ The library provides a streamlined interface for handling Kusto operations, maki
   - [Setup with Pre-Configured Options](#setup-with-pre-configured-options)
   - [Setup with Configuration Delegate](#setup-with-configuration-delegate)
   - [Setup with a Connection String](#setup-with-a-connection-string)
+  - [Using the Kusto emulator](#using-the-kusto-emulator)
   - [JSON serializer settings](#json-serializer-settings)
 - [Queries](#queries)
   - [Adding a Kusto query](#adding-a-kusto-query)
@@ -181,7 +182,23 @@ builder.Services.ConfigureAzureDataExplorer(options =>
 - When `Credential` is set, it is used to sign in; otherwise the connection string must contain the authentication itself.
 - `DatabaseName` (or a database passed to `IKustoProcessorFactory.Create`) overrides `Initial Catalog`.
 - When `HostAddress` is set too, `HostAddress` is used whenever a database is known.
-- A connection string connection can query, but not ingest: [ingestion](#ingesting-data) needs `HostAddress` and `Credential`.
+- A connection string connection can query, but not ingest: [ingestion](#ingesting-data) needs `HostAddress`, and a `Credential` unless the address is `http://`.
+
+### Using the Kusto emulator
+
+The [Kusto emulator](https://learn.microsoft.com/azure/data-explorer/kusto-emulator-overview) serves `http://` only and has no Entra ID. Configure it like a cluster in Azure, with only the address changed:
+
+```csharp
+builder.Services.ConfigureAzureDataExplorer(
+    new Uri("http://localhost:8080"),
+    "NetDefaultDB",
+    new DefaultAzureCredential());
+```
+
+- For an `http://` address the `Credential` is not used: the Kusto SDK refuses Entra ID over http, so no token is ever sent unencrypted. This applies to any `http://` host, e.g. `http://kusto:8080` in Docker Compose, and also to a connection string whose `Data Source` is `http://`.
+- When a `Credential` is set but not used, this is logged once per client (per connection and database, and per connection and ingestion mode) at `Information` level (event id `90000`): `Kusto connection '(default)' uses http://localhost:8080 over http, so its Credential is not used.`
+- `NetDefaultDB` is the emulator's default database; you can also create your own.
+- `IKustoIngestor` worked in `Streaming` and `ManagedStreaming` mode (the default) against the `kustainer-linux:latest` image of December 2026, once the table had a streaming ingestion policy (`.alter table MyTable policy streamingingestion enable`). Microsoft's emulator documentation still lists streaming ingestion as unsupported, so check it with the image you use. `Queued` ingestion does not work, because the emulator has no data management service. Ingestion commands such as `.ingest inline` or `.set-or-append` work too.
 
 ### JSON serializer settings
 
@@ -752,7 +769,7 @@ Not sure whether your app should write to Kusto itself, or send events through A
 
 > **Requirements**
 >
-> - The connection must be configured with **both `HostAddress` and a `Credential`**. A `ConnectionString`-only or credential-less connection can query but not ingest; the first ingest call throws `InvalidOperationException`.
+> - The connection must be configured with **both `HostAddress` and a `Credential`**. A `ConnectionString`-only or credential-less connection can query but not ingest; the first ingest call throws `InvalidOperationException`. The exception is an `http://` address such as the [Kusto emulator](#using-the-kusto-emulator), where the `Credential` is not used and not needed.
 > - The target table must exist. For JSON payloads it also needs a **JSON ingestion mapping**, referenced by name.
 > - Real streaming needs streaming ingestion enabled on the cluster and a streaming ingestion policy on the table or database (`.alter table MyTable policy streamingingestion enable`).
 
@@ -807,7 +824,7 @@ Only these throw:
 | ----------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `ArgumentNullException`       | `rows`, `data`, `blobUri` or `target` is `null`.                                                        |
 | `ArgumentException`           | Invalid request: missing table name, JSON format without `MappingReference`, in-memory rows with a format other than `Json`/`MultiJson`, `EnableTracking` with `Streaming`, no resolvable database, a non-seekable stream, a relative blob URI, more than 10 MB for `Streaming`. The target is checked before any data is read; the 10 MB limit for in-memory rows is checked once they are serialized. |
-| `InvalidOperationException`   | The connection has no `HostAddress` or `Credential`.                                                    |
+| `InvalidOperationException`   | The connection has no `HostAddress`, or no `Credential` for an address that is not `http://`.           |
 | `OperationCanceledException`  | Your `CancellationToken` was cancelled. The original exception, if any, is the `InnerException`.         |
 
 `KustoIngestionResult` also carries `Mode` (the resolved mode — the target's `Mode` or the connection default; after a managed fallback it is still `ManagedStreaming`, while `Status` says `Queued`), `OperationId` (the service's id for the operation — useful for correlating with cluster logs) and `OperationHandle` (see [Tracking](#tracking-queued-ingestion)).
