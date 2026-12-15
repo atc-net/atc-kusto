@@ -11,6 +11,8 @@ public sealed class DataReaderExtensionsTests
         bool IsActive,
         bool IsEnabled);
 
+    public record NullableBooleanTestObject(bool? IsConnected);
+
     public record DateOnlyTestObject(
         string Name,
         DateOnly EventDate);
@@ -312,6 +314,45 @@ public sealed class DataReaderExtensionsTests
         Assert.Equal(expectedFalse, actual[0].IsEnabled);
     }
 
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData((sbyte)0, false)]
+    [InlineData((sbyte)1, true)]
+    public void ReadObjects_Maps_A_Nullable_Boolean(
+        sbyte? value,
+        bool? expected)
+    {
+        // Arrange - Kusto's query reader sends a bool as an sbyte, and a null bool as DBNull
+        using var table = CreateNullableBooleanTable(value);
+        using var reader = table.CreateDataReader();
+
+        // Act
+        var actual = reader.ReadObjects<NullableBooleanTestObject>(KustoJsonSerializerOptions.Default);
+
+        // Assert
+        actual.Should().ContainSingle().Which.IsConnected.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData((sbyte)0, false)]
+    [InlineData((sbyte)1, true)]
+    public void ReadObject_Maps_A_Nullable_Boolean(
+        sbyte? value,
+        bool? expected)
+    {
+        // Arrange - the same for a single row, as streaming queries read it
+        using var table = CreateNullableBooleanTable(value);
+        using var reader = table.CreateDataReader();
+        reader.Read();
+
+        // Act
+        var actual = reader.ReadObject<NullableBooleanTestObject>(KustoJsonSerializerOptions.Default);
+
+        // Assert
+        actual.IsConnected.Should().Be(expected);
+    }
+
     [Fact]
     public void ReadObjects_Should_Convert_DateTime_To_DateOnly()
     {
@@ -359,5 +400,14 @@ public sealed class DataReaderExtensionsTests
 
         // Assert
         act.Should().Throw<ArgumentNullException>().WithParameterName("options");
+    }
+
+    private static DataTable CreateNullableBooleanTable(sbyte? value)
+    {
+        var table = new DataTable();
+        table.Columns.Add("IsConnected", typeof(sbyte));
+        table.Rows.Add(value is null ? DBNull.Value : value.Value);
+
+        return table;
     }
 }
