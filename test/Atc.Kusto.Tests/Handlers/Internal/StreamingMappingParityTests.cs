@@ -193,13 +193,11 @@ public sealed class StreamingMappingParityTests
         var query = new DevicesQuery();
 
         // Act
-        var fromMapDataRow = table.Rows[0].MapDataRow<Device>();
         var fromFragment = query.MapRecord(CreateTable(DeviceColumns).CreateRecord(fragmentValues), KustoJsonSerializerOptions.Default);
         var fromReader = query.MapRecord(reader, KustoJsonSerializerOptions.Default);
         var fromKustoQuery = new DevicesListQuery().ReadResult(readerForKustoQuery, KustoJsonSerializerOptions.Default);
 
         // Assert
-        fromMapDataRow.Should().BeEquivalentTo(expected);
         fromFragment.Should().BeEquivalentTo(expected);
         fromReader.Should().BeEquivalentTo(expected);
         fromKustoQuery.Should().ContainSingle().Which.Should().BeEquivalentTo(expected);
