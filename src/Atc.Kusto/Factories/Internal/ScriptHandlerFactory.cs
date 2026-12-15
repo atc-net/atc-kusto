@@ -11,33 +11,54 @@ internal sealed class ScriptHandlerFactory : IScriptHandlerFactory
     private readonly IQueryIdProvider queryIdProvider;
     private readonly IKustoClientProvider clientProvider;
     private readonly IOptionsMonitor<AtcKustoOptions> optionsMonitor;
+    private readonly TimeProvider timeProvider;
 
     public ScriptHandlerFactory(
         ILoggerFactory loggerFactory,
         [FromKeyedServices(Constants.ResiliencePipelineKey)] ResiliencePipeline resiliencePipeline,
         IQueryIdProvider queryIdProvider,
         IKustoClientProvider clientProvider,
-        IOptionsMonitor<AtcKustoOptions> optionsMonitor)
+        IOptionsMonitor<AtcKustoOptions> optionsMonitor,
+        TimeProvider timeProvider)
     {
         this.loggerFactory = loggerFactory;
         this.resiliencePipeline = resiliencePipeline;
         this.queryIdProvider = queryIdProvider;
         this.clientProvider = clientProvider;
         this.optionsMonitor = optionsMonitor;
+        this.timeProvider = timeProvider;
     }
 
     /// <inheritdoc />
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// Thrown when <see cref="AtcCommandOptions.ThrottledRetryDelays"/> has a negative wait.
+    /// </exception>
     public IScriptHandler Create(
         IKustoCommand command,
         string? connectionName = null,
         string? databaseName = null,
         AtcCommandOptions? options = null)
-        => new SimpleCommandHandler(
+    {
+        options ??= new AtcCommandOptions();
+
+        if (options.ThrottledRetryDelays?.Any(delay => delay < TimeSpan.Zero) == true)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                $"{nameof(AtcCommandOptions.ThrottledRetryDelays)} can't have a negative wait.");
+        }
+
+        return new SimpleCommandHandler(
+            CommandRetryPipeline.Create(
+                options.ThrottledRetryDelays,
+                timeProvider,
+                loggerFactory.CreateLogger<ResiliencePipeline>()),
             clientProvider.GetAdminClient(
                 connectionName,
                 databaseName),
             command,
-            options ?? new AtcCommandOptions());
+            options);
+    }
 
     /// <inheritdoc />
     public IScriptHandler<T> Create<T>(

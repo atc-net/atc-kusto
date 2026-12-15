@@ -4,6 +4,7 @@ public sealed class ScriptHandlerFactoryTests
 {
     private readonly IKustoClientProvider clientProvider = Substitute.For<IKustoClientProvider>();
     private readonly IOptionsMonitor<AtcKustoOptions> optionsMonitor = Substitute.For<IOptionsMonitor<AtcKustoOptions>>();
+    private readonly FakeTimeProvider timeProvider = new();
     private readonly ScriptHandlerFactory sut;
 
     public ScriptHandlerFactoryTests()
@@ -17,7 +18,8 @@ public sealed class ScriptHandlerFactoryTests
             ResiliencePipeline.Empty,
             Substitute.For<IQueryIdProvider>(),
             clientProvider,
-            optionsMonitor);
+            optionsMonitor,
+            timeProvider);
     }
 
     [Theory, AutoNSubstituteData]
@@ -30,6 +32,68 @@ public sealed class ScriptHandlerFactoryTests
         // Assert
         Assert.NotNull(actual);
         Assert.IsType<SimpleCommandHandler>(actual);
+    }
+
+    [Theory, AutoNSubstituteData]
+    internal async Task Create_Command_Retries_A_Throttled_Command_With_The_Waits_From_The_Options(
+        IKustoCommand command,
+        ICslAdminProvider adminProvider,
+        IDataReader reader,
+        CancellationToken cancellationToken)
+    {
+        // Arrange
+        var requestIds = new List<string>();
+        var attempts = 0;
+
+        adminProvider
+            .ExecuteControlCommandAsync(
+                Arg.Any<string?>(),
+                Arg.Any<string>(),
+                Arg.Do<ClientRequestProperties>(p => requestIds.Add(p.ClientRequestId)))
+            .Returns(_ => ++attempts < 3
+                ? Task.FromException<IDataReader>(ThrottlingErrors.CommandRejected())
+                : Task.FromResult(reader));
+
+        clientProvider
+            .GetAdminClient(Arg.Any<string?>(), Arg.Any<string?>())
+            .Returns(adminProvider);
+
+        var options = new AtcCommandOptions
+        {
+            ThrottledRetryDelays = [TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(1)],
+        };
+
+        // Act
+        var execution = sut
+            .Create(command, options: options)
+            .Execute(cancellationToken);
+
+        await timeProvider.AdvanceUntilCompleted(execution);
+
+        // Assert
+        await execution;
+        attempts.Should().Be(3);
+        requestIds.Should().HaveCount(3).And.OnlyHaveUniqueItems();
+    }
+
+    [Theory, AutoNSubstituteData]
+    internal void Create_Command_Throws_When_A_Wait_Is_Negative(
+        IKustoCommand command)
+    {
+        // Arrange
+        var options = new AtcCommandOptions
+        {
+            ThrottledRetryDelays = [TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(-1)],
+        };
+
+        // Act
+        var act = () => sut.Create(command, options: options);
+
+        // Assert
+        act.Should()
+            .Throw<ArgumentOutOfRangeException>()
+            .WithParameterName("options")
+            .WithMessage("*ThrottledRetryDelays*");
     }
 
     [Theory, AutoNSubstituteData]

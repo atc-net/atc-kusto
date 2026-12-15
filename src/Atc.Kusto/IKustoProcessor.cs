@@ -37,15 +37,19 @@ public interface IKustoProcessor
     /// <remarks>
     /// The Kusto SDK cannot cancel a control command, so <paramref name="cancellationToken"/> is checked
     /// before the command is sent; a command that has started runs to completion. The outcome you see
-    /// therefore always matches what happened on the cluster.
+    /// therefore always matches what happened on the cluster. A command is only sent again when the cluster
+    /// throttled it and <see cref="AtcCommandOptions.ThrottledRetryDelays"/> has waits.
     /// </remarks>
     /// <param name="command">The Kusto command to be executed.</param>
     /// <param name="options">The command options, or <see langword="null"/> to use the defaults.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
     /// <exception cref="OperationCanceledException">
-    /// Thrown when <paramref name="cancellationToken"/> is cancelled before the command is sent, or the
-    /// command fails while it is cancelled.
+    /// Thrown when <paramref name="cancellationToken"/> is cancelled before the command is sent or while
+    /// it waits to be retried, or the command fails while it is cancelled.
+    /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// Thrown when <see cref="AtcCommandOptions.ThrottledRetryDelays"/> has a negative wait.
     /// </exception>
     Task ExecuteCommand(
         IKustoCommand command,

@@ -22,7 +22,7 @@ public sealed class KustoClientProviderHttpTests
             Credential = credential,
         });
         var builders = CaptureBuilders(dataClientFactory);
-        using var sut = new KustoClientProvider(monitor, ingestClientFactory, dataClientFactory, new RecordingLogger());
+        using var sut = new KustoClientProvider(monitor, ingestClientFactory, dataClientFactory, new RecordingLogger<KustoClientProvider>());
 
         // Act
         GetClient(sut, admin);
@@ -51,7 +51,7 @@ public sealed class KustoClientProviderHttpTests
             Credential = credential,
         });
         var builders = CaptureBuilders(dataClientFactory);
-        using var sut = new KustoClientProvider(monitor, ingestClientFactory, dataClientFactory, new RecordingLogger());
+        using var sut = new KustoClientProvider(monitor, ingestClientFactory, dataClientFactory, new RecordingLogger<KustoClientProvider>());
 
         // Act
         GetClient(sut, admin);
@@ -80,7 +80,7 @@ public sealed class KustoClientProviderHttpTests
             Credential = credential,
         });
         var builders = CaptureBuilders(dataClientFactory);
-        using var sut = new KustoClientProvider(monitor, ingestClientFactory, dataClientFactory, new RecordingLogger());
+        using var sut = new KustoClientProvider(monitor, ingestClientFactory, dataClientFactory, new RecordingLogger<KustoClientProvider>());
 
         // Act
         sut.GetQueryClient();
@@ -105,7 +105,7 @@ public sealed class KustoClientProviderHttpTests
             Credential = credential,
         });
         CaptureBuilders(dataClientFactory);
-        var logger = new RecordingLogger();
+        var logger = new RecordingLogger<KustoClientProvider>();
         using var sut = new KustoClientProvider(monitor, ingestClientFactory, dataClientFactory, logger);
 
         // Act
@@ -139,7 +139,7 @@ public sealed class KustoClientProviderHttpTests
             Credential = withCredential ? credential : null,
         });
         CaptureBuilders(dataClientFactory);
-        var logger = new RecordingLogger();
+        var logger = new RecordingLogger<KustoClientProvider>();
         using var sut = new KustoClientProvider(monitor, ingestClientFactory, dataClientFactory, logger);
 
         // Act
@@ -164,7 +164,7 @@ public sealed class KustoClientProviderHttpTests
             DatabaseName = "Db",
             Credential = credential,
         });
-        var logger = new RecordingLogger();
+        var logger = new RecordingLogger<KustoClientProvider>();
         using var sut = new KustoClientProvider(monitor, ingestClientFactory, dataClientFactory, logger);
 
         // Act
@@ -198,7 +198,7 @@ public sealed class KustoClientProviderHttpTests
             DatabaseName = "Db",
             Credential = credential,
         });
-        var logger = new RecordingLogger();
+        var logger = new RecordingLogger<KustoClientProvider>();
         using var sut = new KustoClientProvider(monitor, ingestClientFactory, dataClientFactory, logger);
 
         // Act
@@ -240,25 +240,5 @@ public sealed class KustoClientProviderHttpTests
         {
             sut.GetQueryClient();
         }
-    }
-
-    private sealed class RecordingLogger : Microsoft.Extensions.Logging.ILogger<KustoClientProvider>
-    {
-        public List<(Microsoft.Extensions.Logging.LogLevel Level, int EventId, string Message)> Entries { get; } = [];
-
-        public IDisposable? BeginScope<TState>(TState state)
-            where TState : notnull
-            => null;
-
-        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel)
-            => true;
-
-        public void Log<TState>(
-            Microsoft.Extensions.Logging.LogLevel logLevel,
-            Microsoft.Extensions.Logging.EventId eventId,
-            TState state,
-            Exception? exception,
-            Func<TState, Exception?, string> formatter)
-            => Entries.Add((logLevel, eventId.Id, formatter(state, exception)));
     }
 }

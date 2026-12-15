@@ -4,10 +4,9 @@ public sealed class SimpleCommandHandlerTests
 {
     [Theory, AutoNSubstituteData]
     internal async Task Execute_ShouldInvokeAdminProvider_WhenCommandExecutesSuccessfully(
-        [Frozen] ICslAdminProvider adminProvider,
-        [Frozen] IKustoCommand command,
-        [Frozen] IDataReader reader,
-        SimpleCommandHandler sut,
+        ICslAdminProvider adminProvider,
+        IKustoCommand command,
+        IDataReader reader,
         string queryText,
         CancellationToken cancellationToken)
     {
@@ -20,6 +19,8 @@ public sealed class SimpleCommandHandlerTests
                 command.GetQueryText(),
                 command.GetClientRequestProperties())
             .ReturnsForAnyArgs(reader);
+
+        var sut = new SimpleCommandHandler(ResiliencePipeline.Empty, adminProvider, command, new AtcCommandOptions());
 
         // Act
         await sut.Execute(cancellationToken);
@@ -56,7 +57,7 @@ public sealed class SimpleCommandHandlerTests
                 Arg.Do<ClientRequestProperties>(p => sent = p))
             .Returns(Substitute.For<IDataReader>());
 
-        var sut = new SimpleCommandHandler(adminProvider, command, options);
+        var sut = new SimpleCommandHandler(ResiliencePipeline.Empty, adminProvider, command, options);
 
         // Act
         await sut.Execute(cancellationToken);
@@ -78,7 +79,7 @@ public sealed class SimpleCommandHandlerTests
         CancellationToken cancellationToken)
     {
         // Arrange
-        var sut = new SimpleCommandHandler(adminProvider, command, new AtcCommandOptions());
+        var sut = new SimpleCommandHandler(ResiliencePipeline.Empty, adminProvider, command, new AtcCommandOptions());
 
         // Act
         await sut.Execute(cancellationToken);
@@ -96,12 +97,14 @@ public sealed class SimpleCommandHandlerTests
 
     [Theory, AutoNSubstituteData]
     internal async Task Execute_Does_Not_Send_The_Command_When_Already_Cancelled(
-        [Frozen] ICslAdminProvider adminProvider,
-        SimpleCommandHandler sut)
+        ICslAdminProvider adminProvider,
+        IKustoCommand command)
     {
         // Arrange
         using var cts = new CancellationTokenSource();
         await cts.CancelAsync();
+
+        var sut = new SimpleCommandHandler(ResiliencePipeline.Empty, adminProvider, command, new AtcCommandOptions());
 
         // Act
         var act = () => sut.Execute(cts.Token);
@@ -121,8 +124,8 @@ public sealed class SimpleCommandHandlerTests
     [MemberAutoNSubstituteData(nameof(CancellationTestData.SdkCancellationErrors), MemberType = typeof(CancellationTestData))]
     internal async Task Execute_Throws_OperationCanceledException_When_The_Sdk_Fails_After_The_Caller_Cancelled(
         Exception sdkError,
-        [Frozen] ICslAdminProvider adminProvider,
-        SimpleCommandHandler sut)
+        ICslAdminProvider adminProvider,
+        IKustoCommand command)
     {
         // Arrange
         using var cts = new CancellationTokenSource();
@@ -133,6 +136,8 @@ public sealed class SimpleCommandHandlerTests
                 Arg.Any<string>(),
                 Arg.Any<ClientRequestProperties>())
             .Returns(_ => CancellationTestData.CancelThenThrow<IDataReader>(cts.CancelAsync, sdkError));
+
+        var sut = new SimpleCommandHandler(ResiliencePipeline.Empty, adminProvider, command, new AtcCommandOptions());
 
         // Act
         var act = () => sut.Execute(cts.Token);
@@ -145,8 +150,8 @@ public sealed class SimpleCommandHandlerTests
 
     [Theory, AutoNSubstituteData]
     internal async Task Execute_Rethrows_The_Sdk_Error_When_The_Caller_Did_Not_Cancel(
-        [Frozen] ICslAdminProvider adminProvider,
-        SimpleCommandHandler sut)
+        ICslAdminProvider adminProvider,
+        IKustoCommand command)
     {
         // Arrange
         var sdkError = new KustoClientRequestCanceledByUserException();
@@ -158,11 +163,48 @@ public sealed class SimpleCommandHandlerTests
                 Arg.Any<ClientRequestProperties>())
             .ThrowsAsync(sdkError);
 
+        var sut = new SimpleCommandHandler(ResiliencePipeline.Empty, adminProvider, command, new AtcCommandOptions());
+
         // Act
         var act = () => sut.Execute(CancellationToken.None);
 
         // Assert
         (await act.Should().ThrowAsync<KustoClientRequestCanceledByUserException>())
             .Which.Should().BeSameAs(sdkError);
+    }
+
+    [Theory, AutoNSubstituteData]
+    internal async Task Execute_Does_Not_Send_A_Throttled_Command_Again_When_Cancelled_During_The_Wait(
+        ICslAdminProvider adminProvider,
+        IKustoCommand command)
+    {
+        // Arrange - this clock stands still, so the wait only ends when it is cancelled
+        using var cts = new CancellationTokenSource();
+
+        adminProvider
+            .ExecuteControlCommandAsync(
+                Arg.Any<string?>(),
+                Arg.Any<string>(),
+                Arg.Any<ClientRequestProperties>())
+            .ThrowsAsync(ThrottlingErrors.CommandRejected());
+
+        var pipeline = CommandRetryPipeline.Create([TimeSpan.FromSeconds(15)], new FakeTimeProvider(), NullLogger.Instance);
+        var sut = new SimpleCommandHandler(pipeline, adminProvider, command, new AtcCommandOptions());
+
+        // Act
+        var execution = sut.Execute(cts.Token);
+        execution.IsCompleted.Should().BeFalse();
+        await cts.CancelAsync();
+
+        // Assert
+        (await execution.Invoking(e => e).Should().ThrowAsync<OperationCanceledException>())
+            .Which.CancellationToken.Should().Be(cts.Token);
+
+        _ = adminProvider
+            .Received(1)
+            .ExecuteControlCommandAsync(
+                Arg.Any<string?>(),
+                Arg.Any<string>(),
+                Arg.Any<ClientRequestProperties>());
     }
 }
