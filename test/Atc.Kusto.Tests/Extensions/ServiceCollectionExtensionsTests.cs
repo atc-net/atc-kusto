@@ -140,6 +140,7 @@ public sealed class ServiceCollectionExtensionsTests
             ConnectionString = "Data Source=https://example.kusto.windows.net",
             DefaultIngestionMode = IngestionMode.Queued,
             PagedResultExpiration = TimeSpan.FromHours(2),
+            ConvertEmptyNullableStringsToNull = true,
         };
 
         options.IngestUploadContainers.Add(container);
@@ -162,6 +163,7 @@ public sealed class ServiceCollectionExtensionsTests
         registered.DefaultIngestionMode.Should().Be(IngestionMode.Queued);
         registered.PagedResultExpiration.Should().Be(TimeSpan.FromHours(2));
         registered.SerializerOptions.PropertyNamingPolicy.Should().BeNull();
+        registered.ConvertEmptyNullableStringsToNull.Should().BeTrue();
         registered.IngestUploadContainers.Should().ContainSingle().Which.Should().Be(container);
     }
 }

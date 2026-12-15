@@ -29,10 +29,11 @@ public static class DataReaderExtensions
         var buffer = new ArrayBufferWriter<byte>();
         using var doc = new Utf8JsonWriter(buffer);
         var results = new List<T>();
+        var nullableStrings = KustoNullableStringResults.GetPropertyNames<T>(options);
 
         while (reader.Read())
         {
-            results.Add(ConvertRow<T>(reader, options, buffer, doc));
+            results.Add(ConvertRow<T>(reader, options, nullableStrings, buffer, doc));
         }
 
         return [.. results];
@@ -59,7 +60,7 @@ public static class DataReaderExtensions
         var buffer = new ArrayBufferWriter<byte>();
         using var doc = new Utf8JsonWriter(buffer);
 
-        return ConvertRow<T>(record, options, buffer, doc);
+        return ConvertRow<T>(record, options, KustoNullableStringResults.GetPropertyNames<T>(options), buffer, doc);
     }
 
     /// <summary>
@@ -87,10 +88,12 @@ public static class DataReaderExtensions
     /// <summary>
     /// Writes the current row as a JSON object into <paramref name="buffer"/> and deserializes it to <typeparamref name="T"/>.
     /// The buffer and writer are reused between rows by <see cref="ReadObjects{T}"/>.
+    /// An empty <c>string</c> column is written as null when its property is in <paramref name="nullableStrings"/>.
     /// </summary>
     private static T ConvertRow<T>(
         IDataRecord record,
         JsonSerializerOptions options,
+        HashSet<string>? nullableStrings,
         ArrayBufferWriter<byte> buffer,
         Utf8JsonWriter doc)
     {
@@ -118,6 +121,8 @@ public static class DataReaderExtensions
                     doc.WriteRawValue(token.ToString(Newtonsoft.Json.Formatting.None));
                     break;
                 case DBNull:
+                // Kusto has no null string, so a missing value arrives as "".
+                case "" when IsNullableStringColumn(record, i, name, nullableStrings):
                     doc.WriteNullValue();
                     break;
                 case SqlDecimal sd:
@@ -142,4 +147,17 @@ public static class DataReaderExtensions
 
         return deserializedObject;
     }
+
+    /// <summary>
+    /// Determines whether a column has the Kusto type <c>string</c> and maps to a property in
+    /// <paramref name="nullableStrings"/>. A string in a <c>dynamic</c> column doesn't count.
+    /// </summary>
+    private static bool IsNullableStringColumn(
+        IDataRecord record,
+        int index,
+        string name,
+        HashSet<string>? nullableStrings)
+        => nullableStrings is not null &&
+           nullableStrings.Contains(name) &&
+           record.GetFieldType(index) == typeof(string);
 }
