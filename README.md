@@ -4,7 +4,7 @@ Atc.Kusto is a .NET library designed to facilitate the execution of Kusto querie
 
 The library provides a streamlined interface for handling Kusto operations, making it easier to retrieve and process data efficiently.
 
-> Upgrading from 3.x? See [Upgrading to 4.0](#upgrading-to-40).
+> Upgrading from 4.x? See [Upgrading to 5.0](#upgrading-to-50). From 3.x? See [Upgrading to 4.0](#upgrading-to-40) first.
 
 ## Table of contents
 
@@ -72,6 +72,7 @@ The library provides a streamlined interface for handling Kusto operations, maki
   - [Activity Spans](#activity-spans)
   - [Span Attributes](#span-attributes)
   - [Zero Overhead When Disabled](#zero-overhead-when-disabled)
+- [Upgrading to 5.0](#upgrading-to-50)
 - [Upgrading to 4.0](#upgrading-to-40)
   - [Changes that need code changes](#changes-that-need-code-changes)
   - [Changes in behaviour](#changes-in-behaviour)
@@ -1432,6 +1433,21 @@ Paged queries (`ExecutePagedQuery`) don't create spans. A span's status is `Erro
 ### Zero Overhead When Disabled
 
 If you don't add `KustoDiagnostics.SourceName` to your OpenTelemetry configuration, no activities are created and there is zero performance overhead.
+
+## Upgrading to 5.0
+
+**The `MapDataRow<T>()` extension on `DataRow` is removed.** The library has not used it since 4.0, when streaming queries moved to `IDataRecord`. To map the rows of a `DataTable`, read them with `ReadObjects<T>`:
+
+```csharp
+// 4.x
+var team = table.Rows[0].MapDataRow<Team>(serializerOptions);
+
+// 5.0
+using var reader = table.CreateDataReader();
+var teams = reader.ReadObjects<Team>(serializerOptions);
+```
+
+`ReadObjects<T>` requires the serializer settings and applies their `PropertyNamingPolicy` to the column names, which `MapDataRow<T>` did not.
 
 ## Upgrading to 4.0
 
