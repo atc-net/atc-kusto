@@ -21,4 +21,17 @@ public class AtcCommandOptions
     /// The values are stored on the cluster, so leave this off for commands whose parameters hold sensitive data.
     /// </remarks>
     public bool LogQueryParameters { get; set; }
+
+    /// <summary>
+    /// Gets or sets how long to wait before each retry when the cluster throttles the command.
+    /// The number of waits is the number of retries.
+    /// Default is <see langword="null"/>, which, like an empty list, sends the command once.
+    /// </summary>
+    /// <remarks>
+    /// A command is only retried when the cluster rejected it before running it (<see cref="KustoRequestThrottledException"/>).
+    /// After any other failure the command may have run, so it is not sent again. That includes a timeout, and a script
+    /// (<c>.execute database script</c>) that stops at a throttled command after the commands before it have run.
+    /// <see cref="CommandTimeout"/> applies to each try, and the waits come on top of it.
+    /// </remarks>
+    public IReadOnlyList<TimeSpan>? ThrottledRetryDelays { get; set; }
 }

@@ -121,13 +121,7 @@ public sealed class ResiliencePipelineTests
                 CancellationToken.None)
             .AsTask();
 
-        // Each retry starts its delay after the previous attempt, which runs on the thread pool,
-        // so advance the clock in steps until the pipeline gives up.
-        for (var step = 0; step < 1_000 && !execution.IsCompleted; step++)
-        {
-            timeProvider.Advance(TimeSpan.FromSeconds(1));
-            await Task.Delay(TimeSpan.FromMilliseconds(1), cancellationToken: TestContext.Current.CancellationToken);
-        }
+        await timeProvider.AdvanceUntilCompleted(execution);
 
         // Assert
         await execution.Invoking(e => e).Should().ThrowAsync<KustoServiceException>();
