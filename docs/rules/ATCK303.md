@@ -29,7 +29,7 @@ The following table shows the expected C# to Kusto type mappings:
 
 ### `dynamic` parameters
 
-Atc.Kusto serializes a value to JSON and sends it as a `dynamic(...)` literal unless it is one of the scalar types it sends as its own literal: `bool`, `int`, `long`, `decimal`, `double`, `TimeSpan`, `DateTime`, `DateTimeOffset`, `Guid`, `string` or an enum. A Kusto `dynamic` parameter therefore accepts collections, arrays, dictionaries, records, classes and `object`, and reports those scalar types as a mismatch. A `string` holding JSON is sent as a string, not as `dynamic`, so declare the Kusto parameter as `string` and call `parse_json()` on it, or pass the parsed value instead.
+Atc.Kusto serializes a value to JSON and sends it as a `dynamic(...)` literal unless it is one of the scalar types it sends as its own literal: `bool`, `int`, `long`, `decimal`, `double`, `TimeSpan`, `DateTime`, `DateTimeOffset`, `Guid`, `string` or an enum. A Kusto `dynamic` parameter therefore accepts collections, arrays, dictionaries, records, classes and `object`, and reports those scalar types as a mismatch. A `string` holding JSON is sent as a string, not as `dynamic`, so declare the Kusto parameter as `string` and call `parse_json()` on it, or pass the parsed value instead, as a `JsonElement` or `JsonNode`.
 
 ```csharp
 // DevicesQuery.cs

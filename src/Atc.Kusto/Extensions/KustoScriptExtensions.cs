@@ -8,12 +8,17 @@ namespace Atc.Kusto;
 public static class KustoScriptExtensions
 {
     /// <summary>
-    /// A JSON serializer configured to convert enums to their string representations,
-    /// ensuring compatibility when passing dynamic objects to Kusto queries.
+    /// The JSON serializer for <c>dynamic</c> values. It writes enums as their names, values parsed with
+    /// System.Text.Json as their JSON, and a <see cref="DateTimeOffset"/> in UTC.
     /// </summary>
     private static readonly Newtonsoft.Json.JsonSerializer Serializer = new()
     {
-        Converters = { new Newtonsoft.Json.Converters.StringEnumConverter() },
+        Converters =
+        {
+            new Newtonsoft.Json.Converters.StringEnumConverter(),
+            new ParsedJsonNewtonsoftConverter(),
+            new DateTimeOffsetNewtonsoftConverter(),
+        },
     };
 
     /// <summary>
