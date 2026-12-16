@@ -1,0 +1,2 @@
+.show tables
+| project TableName, Folder

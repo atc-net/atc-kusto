@@ -1,0 +1,10 @@
+.set-or-append SampleDailyTotals <|
+    declare query_parameters (
+        fromUtc:datetime,
+        toUtc:datetime,
+        deviceIds:dynamic)
+    ;
+    SampleReadings
+    | where Timestamp >= fromUtc and Timestamp < toUtc
+    | where DeviceId in (deviceIds)
+    | summarize Total = sum(Value) by Day = startofday(Timestamp), DeviceId

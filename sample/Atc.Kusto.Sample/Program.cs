@@ -1,3 +1,7 @@
+// "commands [address]" runs the command scenarios against the Kusto emulator (see README.md).
+// Without arguments, the sample queries Microsoft's public, read-only cluster.
+var runCommands = args is ["commands", ..];
+
 var serviceCollection = new ServiceCollection();
 
 serviceCollection.AddLogging(builder =>
@@ -19,11 +23,30 @@ serviceCollection.ConfigureAzureDataExplorer(
     },
     "ContosoSales");
 
+serviceCollection.ConfigureAzureDataExplorer(
+    o =>
+    {
+        o.HostAddress = new Uri(args.ElementAtOrDefault(1) ?? "http://localhost:8080");
+        o.DatabaseName = "NetDefaultDB";
+    },
+    "Emulator");
+
 var serviceProvider = serviceCollection.BuildServiceProvider();
 
 var logger = serviceProvider.GetRequiredService<ILogger<Program>>();
 
 var kustoProcessorFactory = serviceProvider.GetRequiredService<IKustoProcessorFactory>();
+
+if (runCommands)
+{
+    var commandScenarios = new CommandScenarios(
+        kustoProcessorFactory.Create("Emulator"),
+        serviceProvider.GetRequiredService<ILogger<CommandScenarios>>());
+
+    await commandScenarios.RunAllAsync(CancellationToken.None);
+
+    return;
+}
 
 var contosoSalesKustoProcessor = kustoProcessorFactory.Create("ContosoSales");
 
@@ -53,6 +76,13 @@ var customerSales = customersSalesQueryResult!.SingleOrDefault(x => x.CustomerKe
 if (customerSales is not null)
 {
     logger.LogInformation("\tFound sales amount {SalesAmount} for customer 145.", customerSales.SalesAmount);
+}
+
+logger.LogInformation("Listing the tables (a management command that returns rows)");
+var tables = await contosoSalesKustoProcessor.ExecuteCommand(new ShowTablesCommand(), CancellationToken.None);
+foreach (var table in tables!)
+{
+    logger.LogInformation("\t{TableName}", table.TableName);
 }
 
 // Demonstrate cancellation on regular queries (non-streaming)

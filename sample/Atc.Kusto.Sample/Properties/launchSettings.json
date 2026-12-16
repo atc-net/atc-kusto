@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "Queries (help.kusto.windows.net)": {
+      "commandName": "Project"
+    },
+    "Commands (Kusto emulator)": {
+      "commandName": "Project",
+      "commandLineArgs": "commands http://localhost:8080"
+    }
+  }
+}

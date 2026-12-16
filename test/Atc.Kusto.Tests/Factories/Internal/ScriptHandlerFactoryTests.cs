@@ -135,6 +135,52 @@ public sealed class ScriptHandlerFactoryTests
     }
 
     [Theory, AutoNSubstituteData]
+    internal void Create_Command_With_A_Result_Returns_A_SimpleCommandHandler_Of_T(
+        IKustoCommand<int> command)
+    {
+        // Act
+        var actual = sut.Create(command);
+
+        // Assert
+        actual.Should().BeOfType<SimpleCommandHandler<int>>();
+    }
+
+    [Theory, AutoNSubstituteData]
+    internal void Create_Command_With_A_Result_Throws_When_A_Wait_Is_Negative(
+        IKustoCommand<int> command)
+    {
+        // Arrange
+        var options = new AtcCommandOptions { ThrottledRetryDelays = [TimeSpan.FromSeconds(-1)] };
+
+        // Act
+        var act = () => sut.Create(command, options: options);
+
+        // Assert
+        act.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("options");
+    }
+
+    [Theory]
+    [InlineAutoNSubstituteData(0)]
+    [InlineAutoNSubstituteData(-5)]
+    [InlineAutoNSubstituteData(3601)]
+    internal void Create_Command_With_A_Result_Throws_When_The_Timeout_Is_Not_Between_Zero_And_One_Hour(
+        int timeoutInSeconds,
+        IKustoCommand<int> command)
+    {
+        // Arrange
+        var options = new AtcCommandOptions { CommandTimeout = TimeSpan.FromSeconds(timeoutInSeconds) };
+
+        // Act
+        var act = () => sut.Create(command, options: options);
+
+        // Assert
+        act.Should()
+            .Throw<ArgumentOutOfRangeException>()
+            .WithParameterName("options")
+            .WithMessage("*CommandTimeout*");
+    }
+
+    [Theory, AutoNSubstituteData]
     internal void Create_Query_ShouldReturnSimpleQueryHandler(
         IKustoQuery<int> query)
     {

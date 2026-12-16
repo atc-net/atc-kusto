@@ -27,6 +27,27 @@ public interface IScriptHandlerFactory
         AtcCommandOptions? options = null);
 
     /// <summary>
+    /// Creates an <see cref="IScriptHandler{T}"/> that executes a Kusto command and returns a result of type <typeparamref name="T"/>.
+    /// </summary>
+    /// <typeparam name="T">The type of the result returned by the command.</typeparam>
+    /// <param name="command">The command to execute.</param>
+    /// <param name="connectionName">
+    /// Optional name of the Kusto connection/cluster; the default connection is used when <see langword="null"/>.
+    /// </param>
+    /// <param name="databaseName">
+    /// Optional database name; the default database is used when <see langword="null"/>.
+    /// </param>
+    /// <param name="options">
+    /// Optional command-execution options; default options are applied when <see langword="null"/>.
+    /// </param>
+    /// <returns>An instance of <see cref="IScriptHandler{T}"/> capable of executing the command and returning the result.</returns>
+    IScriptHandler<T> Create<T>(
+        IKustoCommand<T> command,
+        string? connectionName = null,
+        string? databaseName = null,
+        AtcCommandOptions? options = null);
+
+    /// <summary>
     /// Creates an <see cref="IScriptHandler{T}"/> that executes a Kusto query and returns a single result of type <typeparamref name="T"/>.
     /// </summary>
     /// <typeparam name="T">The type of the result returned by the query.</typeparam>

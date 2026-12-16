@@ -58,6 +58,66 @@ public interface IKustoProcessor
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Executes a Kusto command asynchronously and returns its result of type <typeparamref name="T"/>.
+    /// </summary>
+    /// <remarks>
+    /// The Kusto SDK cannot cancel a control command, so <paramref name="cancellationToken"/> is checked
+    /// before the command is sent; a command that has started runs to completion. The outcome you see
+    /// therefore always matches what happened on the cluster.
+    /// </remarks>
+    /// <typeparam name="T">The type of the result returned by the command.</typeparam>
+    /// <param name="command">The Kusto command to be executed.</param>
+    /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
+    /// <returns>A task representing the asynchronous operation.
+    /// The task result contains the command's result of type <typeparamref name="T"/>, or null when the command's
+    /// <see cref="IKustoCommand{T}.ReadResult"/> returns null.</returns>
+    /// <exception cref="Exception">
+    /// Thrown when the command fails, as it is. Usually a <see cref="KustoException"/>, or a
+    /// <see cref="System.Text.Json.JsonException"/> when the command ran but its result can't be mapped.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    /// Thrown when <paramref name="cancellationToken"/> is cancelled before the command is sent, or the
+    /// command fails while it is cancelled.
+    /// </exception>
+    Task<T?> ExecuteCommand<T>(
+        IKustoCommand<T> command,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Executes a Kusto command asynchronously, with the given options, and returns its result of type <typeparamref name="T"/>.
+    /// </summary>
+    /// <remarks>
+    /// The Kusto SDK cannot cancel a control command, so <paramref name="cancellationToken"/> is checked
+    /// before the command is sent; a command that has started runs to completion. The outcome you see
+    /// therefore always matches what happened on the cluster. A command is only sent again when the cluster
+    /// throttled it and <see cref="AtcCommandOptions.ThrottledRetryDelays"/> has waits.
+    /// </remarks>
+    /// <typeparam name="T">The type of the result returned by the command.</typeparam>
+    /// <param name="command">The Kusto command to be executed.</param>
+    /// <param name="options">The command options, or <see langword="null"/> to use the defaults.</param>
+    /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
+    /// <returns>A task representing the asynchronous operation.
+    /// The task result contains the command's result of type <typeparamref name="T"/>, or null when the command's
+    /// <see cref="IKustoCommand{T}.ReadResult"/> returns null.</returns>
+    /// <exception cref="Exception">
+    /// Thrown when the command fails, as it is. Usually a <see cref="KustoException"/>, or a
+    /// <see cref="System.Text.Json.JsonException"/> when the command ran but its result can't be mapped.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    /// Thrown when <paramref name="cancellationToken"/> is cancelled before the command is sent or while it waits to be
+    /// retried, or the
+    /// command fails while it is cancelled.
+    /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// Thrown when <see cref="AtcCommandOptions.CommandTimeout"/> is not more than zero and at most 1 hour,
+    /// or <see cref="AtcCommandOptions.ThrottledRetryDelays"/> has a negative wait.
+    /// </exception>
+    Task<T?> ExecuteCommand<T>(
+        IKustoCommand<T> command,
+        AtcCommandOptions? options,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Executes a Kusto query asynchronously using a script handler created by the factory, and returns the result of type <typeparamref name="T"/>.
     /// </summary>
     /// <typeparam name="T">The type of the result returned by the query.</typeparam>

@@ -59,6 +59,30 @@ internal sealed class ScriptHandlerFactory : IScriptHandlerFactory
 
     /// <inheritdoc />
     /// <exception cref="ArgumentOutOfRangeException">
+    /// Thrown when <see cref="AtcCommandOptions.CommandTimeout"/> is not more than zero and at most 1 hour,
+    /// or <see cref="AtcCommandOptions.ThrottledRetryDelays"/> has a negative wait.
+    /// </exception>
+    public IScriptHandler<T> Create<T>(
+        IKustoCommand<T> command,
+        string? connectionName = null,
+        string? databaseName = null,
+        AtcCommandOptions? options = null)
+    {
+        options ??= new AtcCommandOptions();
+        ValidateCommandOptions(options);
+
+        return new SimpleCommandHandler<T>(
+            CreateCommandRetryPipeline(options),
+            clientProvider.GetAdminClient(
+                connectionName,
+                databaseName),
+            command,
+            GetSerializerOptions(connectionName),
+            options);
+    }
+
+    /// <inheritdoc />
+    /// <exception cref="ArgumentOutOfRangeException">
     /// Thrown when <see cref="AtcQueryOptionsBase.QueryTimeout"/> is not more than zero and at most 1 hour.
     /// </exception>
     public IScriptHandler<T> Create<T>(

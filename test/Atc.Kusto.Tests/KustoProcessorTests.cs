@@ -78,6 +78,49 @@ public sealed class KustoProcessorTests
     }
 
     [Theory, AutoNSubstituteData]
+    internal async Task ExecuteCommand_With_A_Result_Returns_The_Result_Of_The_Handler(
+        [Frozen] IScriptHandlerFactory factory,
+        IKustoCommand<TestRecord> command,
+        IScriptHandler<TestRecord> scriptHandler,
+        KustoProcessor sut,
+        AtcCommandOptions options,
+        TestRecord expected,
+        CancellationToken cancellationToken)
+    {
+        // Arrange
+        factory
+            .Create(command, sut.ConnectionName, sut.DatabaseName, options)
+            .Returns(scriptHandler);
+
+        scriptHandler
+            .Execute(cancellationToken)
+            .Returns(expected);
+
+        // Act
+        var actual = await sut.ExecuteCommand(command, options, cancellationToken);
+
+        // Assert
+        actual.Should().BeSameAs(expected);
+    }
+
+    [Theory, AutoNSubstituteData]
+    internal async Task ExecuteCommand_With_A_Result_Throws_OperationCanceled_Before_Creating_A_Handler_When_Cancelled(
+        [Frozen] IScriptHandlerFactory factory,
+        IKustoCommand<TestRecord> command,
+        KustoProcessor sut)
+    {
+        // Arrange
+        using var cts = CreateCancelledTokenSource();
+
+        // Act
+        var act = () => sut.ExecuteCommand(command, cts.Token);
+
+        // Assert
+        await act.Should().ThrowAsync<OperationCanceledException>();
+        factory.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Theory, AutoNSubstituteData]
     internal async Task ExecuteQuery_ShouldCallScriptHandlerExecute(
         [Frozen] IScriptHandlerFactory factory,
         IKustoQuery<TestRecord> query,
