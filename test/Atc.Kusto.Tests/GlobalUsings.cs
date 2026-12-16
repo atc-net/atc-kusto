@@ -8,6 +8,7 @@ global using System.Globalization;
 global using System.Net;
 global using System.Text;
 global using System.Text.Json;
+global using System.Text.Json.Nodes;
 global using Atc.Kusto.Extensions;
 global using Atc.Kusto.Extensions.Internal;
 global using Atc.Kusto.Factories;
