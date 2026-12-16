@@ -2,14 +2,14 @@
 
 ## Cause
 
-A field in the `| project` statement of a `.kusto` file does not match any property in the result type `T` of `KustoQuery<T>` or `KustoStreamingQuery<T>`.
+A field in the `| project` statement of a `.kusto` file does not match any property in the result type `T` of `KustoQuery<T>`, `KustoStreamingQuery<T>` or `KustoCommand<T>`.
 
 ## Rule description
 
 When creating Kusto queries that return typed results, the fields in the `| project` statement must correspond to properties in the result contract type. If a projected field doesn't exist in the contract, deserialization will fail at runtime because the library won't be able to map the Kusto column to a property.
 
 This rule only applies when:
-1. The class inherits from `KustoQuery<T>` or `KustoStreamingQuery<T>`
+1. The class inherits from `KustoQuery<T>`, `KustoStreamingQuery<T>` or `KustoCommand<T>`
 2. The `.kusto` file ends with a `| project` statement (final projection)
 
 ## How to fix violations

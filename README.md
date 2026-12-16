@@ -704,7 +704,7 @@ TableInfo[]? tables = await processor.ExecuteCommand(
     cancellationToken);
 ```
 
-The final `| project` is optional: columns that `T` doesn't have are ignored. When there is one, the [analyzer](#analyzer) checks it against `T`. To return something other than an array, implement `IKustoCommand<T>` and its `ReadResult` method yourself.
+The final `| project` is optional: columns that `T` doesn't have are ignored. When a `.show` command has one, the [analyzer](#analyzer) checks it against `T`. To return something other than an array, implement `IKustoCommand<T>` and its `ReadResult` method yourself.
 
 ### Running several commands as a script
 

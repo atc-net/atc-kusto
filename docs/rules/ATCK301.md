@@ -15,6 +15,8 @@ When creating Kusto queries or commands, each C# class or record that inherits f
 
 The analyzer validates this at compile time by checking the AdditionalFiles collection for the expected `.kusto` file path.
 
+The rule does not apply to a class or record that overrides `GetQueryText()`, itself or in a base class, because its text comes from code. It does apply when the override calls `base.GetQueryText()` to read the `.kusto` file, for example to replace a placeholder in it.
+
 ## How to fix violations
 
 To fix this violation, ensure the `.kusto` file exists and is properly configured:
@@ -141,6 +143,17 @@ Customers
 - File is marked as embedded resource
 - File is included in AdditionalFiles
 - File name matches class name
+
+A command that builds its text in code needs no `.kusto` file:
+
+```csharp
+public sealed record DropTableCommand(string TableName)
+    : KustoCommand
+{
+    public override string GetQueryText()
+        => $".drop table ['{TableName}'] ifexists";
+}
+```
 
 ## When to suppress warnings
 

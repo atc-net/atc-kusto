@@ -126,7 +126,7 @@ internal static class KustoAnalyzerHelper
     }
 
     /// <summary>
-    /// Gets the result type T from a type that inherits from KustoQuery&lt;T&gt; or KustoStreamingQuery&lt;T&gt;.
+    /// Gets the result type T from a type that inherits from KustoQuery&lt;T&gt;, KustoStreamingQuery&lt;T&gt; or KustoCommand&lt;T&gt;.
     /// </summary>
     /// <param name="typeSymbol">The type symbol to extract the result type from.</param>
     /// <returns>The result type T if found; otherwise null.</returns>
@@ -136,9 +136,7 @@ internal static class KustoAnalyzerHelper
 
         while (baseType != null)
         {
-            if (baseType.IsGenericType &&
-                (baseType.Name == Constants.KustoQueryBaseClassName ||
-                 baseType.Name == Constants.KustoStreamingQueryBaseClassName) &&
+            if (HasKustoResultType(baseType) &&
                 baseType.TypeArguments.Length > 0 &&
                 baseType.TypeArguments[0] is INamedTypeSymbol resultType)
             {
@@ -152,7 +150,80 @@ internal static class KustoAnalyzerHelper
     }
 
     /// <summary>
-    /// Checks if the type inherits from a generic query type (KustoQuery&lt;T&gt; or KustoStreamingQuery&lt;T&gt;).
+    /// Determines whether the specified type is KustoQuery&lt;T&gt;, KustoStreamingQuery&lt;T&gt; or KustoCommand&lt;T&gt;.
+    /// </summary>
+    private static bool HasKustoResultType(INamedTypeSymbol typeSymbol)
+        => typeSymbol is
+        {
+            IsGenericType: true,
+            Name: Constants.KustoQueryBaseClassName or
+                  Constants.KustoStreamingQueryBaseClassName or
+                  Constants.KustoCommandBaseClassName,
+        };
+
+    /// <summary>
+    /// Determines whether the specified type inherits from KustoCommand&lt;T&gt;, a command that returns rows.
+    /// </summary>
+    /// <param name="typeSymbol">The type symbol to check.</param>
+    public static bool IsCommandWithResult(INamedTypeSymbol typeSymbol)
+    {
+        var baseType = typeSymbol.BaseType;
+
+        while (baseType != null)
+        {
+            if (baseType is { IsGenericType: true, Name: Constants.KustoCommandBaseClassName })
+            {
+                return true;
+            }
+
+            baseType = baseType.BaseType;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Determines whether the text of the specified type comes from code and not from a .kusto file: the type,
+    /// or a base class below KustoScript, overrides GetQueryText() without calling the one that reads the file.
+    /// </summary>
+    /// <param name="typeSymbol">The type symbol to check.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public static bool BuildsQueryTextInCode(
+        INamedTypeSymbol typeSymbol,
+        CancellationToken cancellationToken)
+    {
+        var currentType = typeSymbol;
+
+        while (currentType != null && currentType.Name != Constants.KustoScriptBaseClassName)
+        {
+            var getQueryText = currentType
+                .GetMembers(Constants.GetQueryTextMethodName)
+                .OfType<IMethodSymbol>()
+                .FirstOrDefault(method => method.IsOverride && method.Parameters.IsEmpty);
+
+            // An override that calls base.GetQueryText() depends on the next override, or on the file
+            if (getQueryText != null && !CallsBaseGetQueryText(getQueryText, cancellationToken))
+            {
+                return true;
+            }
+
+            currentType = currentType.BaseType;
+        }
+
+        return false;
+    }
+
+    private static bool CallsBaseGetQueryText(
+        IMethodSymbol method,
+        CancellationToken cancellationToken)
+        => method.DeclaringSyntaxReferences
+            .SelectMany(reference => reference.GetSyntax(cancellationToken).DescendantNodes())
+            .OfType<MemberAccessExpressionSyntax>()
+            .Any(access => access.Expression is BaseExpressionSyntax &&
+                           access.Name.Identifier.ValueText == Constants.GetQueryTextMethodName);
+
+    /// <summary>
+    /// Checks if the type inherits from a generic type with a result (KustoQuery&lt;T&gt;, KustoStreamingQuery&lt;T&gt; or KustoCommand&lt;T&gt;).
     /// </summary>
     /// <param name="typeSymbol">The type symbol to check.</param>
     /// <returns>True if the type has a result type; otherwise false.</returns>
