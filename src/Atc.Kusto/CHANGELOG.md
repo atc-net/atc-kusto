@@ -1,5 +1,37 @@
 # Changelog
 
+## [5.0.0](https://github.com/atc-net/atc-kusto/compare/Atc.Kusto@v4.0.1...Atc.Kusto@v5.0.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **options:** a QueryTimeout that is zero, negative or above 1 hour throws ArgumentOutOfRangeException. Set it to 1 hour or less, or leave it null for the cluster's default.
+* **mapping:** The MapDataRow<T>() extension on DataRow is removed. Read the rows of a DataTable with table.CreateDataReader() and ReadObjects<T>; see the README section "Upgrading to 5.0".
+
+### New features
+
+* **analyzer:** accept non-scalar C# types for dynamic parameters in ATCK303 ([ae28e13](https://github.com/atc-net/atc-kusto/commit/ae28e13d2ac990175b895976f6d300d0f9f83b5c))
+* **analyzer:** support commands that return rows or build their text in code ([a4e6ba8](https://github.com/atc-net/atc-kusto/commit/a4e6ba80010bb2b664f1a6e27bfeab83329d463c))
+* **client:** leave out the credential for http:// addresses, for the Kusto emulator ([a7386e0](https://github.com/atc-net/atc-kusto/commit/a7386e0811688a809fdd78e2c47a44c12c45c278))
+* **commands:** add AtcCommandOptions to ExecuteCommand ([8ddfb97](https://github.com/atc-net/atc-kusto/commit/8ddfb97a2f3c38b05473e16df39087aea2993fc8))
+* **commands:** add commands that return rows and KustoDatabaseScriptCommand ([721c34c](https://github.com/atc-net/atc-kusto/commit/721c34c366562648d3bd39a80c1f069cca1902ec))
+* **commands:** add ThrottledRetryDelays to retry throttled commands ([598d209](https://github.com/atc-net/atc-kusto/commit/598d209e50cb15b4907bdee15b1837b1e3a2bbf6))
+* **mapping:** add ConvertEmptyNullableStringsToNull for nullable string properties ([f718309](https://github.com/atc-net/atc-kusto/commit/f718309e762c8478a55db13d7a51a1efdf2eeb50))
+* **mapping:** remove the MapDataRow extension ([52e9eb2](https://github.com/atc-net/atc-kusto/commit/52e9eb2ad8c187963e053de1bb0f4cd461787e34))
+* **options:** check that CommandTimeout and QueryTimeout are at most 1 hour ([376a5a7](https://github.com/atc-net/atc-kusto/commit/376a5a7d5b62e6b1c23495a2964aff4f682a316a))
+
+
+### Upgrades
+
+* **deps:** pin microsoft.bcl.cryptography to patch vulnerability ([57942f8](https://github.com/atc-net/atc-kusto/commit/57942f81452546c07f27188084bb4373fb735837))
+
+
+### Bug fixes
+
+* **analyzer:** accept DateTimeOffset and enum parameters in ATCK303 ([e4d2726](https://github.com/atc-net/atc-kusto/commit/e4d2726176c17d114ac6d293f9a28397604e1831))
+* **parameters:** send a Guid query parameter as a guid literal ([5b022c9](https://github.com/atc-net/atc-kusto/commit/5b022c91cd3eeb433184a2840ef0f352ab16db59))
+* **parameters:** send parsed JSON and DateTimeOffset values in dynamic parameters ([d3822d5](https://github.com/atc-net/atc-kusto/commit/d3822d544defa1756dcfead13a1ad892b8b7af42))
+
 ## [4.0.1](https://github.com/atc-net/atc-kusto/compare/Atc.Kusto@v4.0.0...Atc.Kusto@v4.0.1) (2026-12-09)
 
 
