@@ -86,6 +86,50 @@ public sealed partial class KustoParameterMismatchAnalyzerTests
     }
 
     [Theory]
+    [InlineData("DateTime", "datetime")]
+    [InlineData("DateTimeOffset", "datetime")]
+    [InlineData("DateTimeOffset?", "datetime")]
+    [InlineData("Guid", "guid")]
+    [InlineData("TimeSpan", "timespan")]
+    [InlineData("DeviceKind", "string")]
+    [InlineData("DeviceKind?", "string")]
+    public async Task NoDiagnostic_ATCK303_ForTypesSentAsMatchingScalars(
+        string csharpType,
+        string kustoType)
+    {
+        // Arrange
+        var code = $$"""
+                     #nullable enable
+                     namespace Atc.Kusto;
+                     using System;
+
+                     public abstract record KustoScript;
+
+                     public enum DeviceKind { Meter, Sensor }
+
+                     public record MyQuery({{csharpType}} Value) : KustoScript;
+                     """;
+
+        var kustoFileContent = $"""
+                                declare query_parameters (
+                                    value:{kustoType}
+                                );
+                                Devices
+                                """;
+
+        var test = new CSharpAnalyzerTest<KustoParameterMismatchAnalyzer, DefaultVerifier>
+        {
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net100,
+            TestCode = code,
+        };
+
+        test.TestState.AdditionalFiles.Add(("/0/Test0.kusto", kustoFileContent));
+
+        // Act & Assert
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Theory]
     [InlineData("string", "string")]
     [InlineData("long", "long")]
     [InlineData("int?", "int")]
