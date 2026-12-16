@@ -65,6 +65,20 @@ internal static class KustoProjectionParser
     }
 
     /// <summary>
+    /// Determines whether a final project statement in the Kusto file of a command shapes the output of that command.
+    /// That is only so for a <c>.show</c> command. In a command with a query or a function body, such as
+    /// <c>.set-or-append X &lt;| ...</c>, the project statement belongs to that query.
+    /// </summary>
+    /// <param name="kustoFileContent">The content of the .kusto file.</param>
+    public static bool IsShowCommandWithoutQuery(string kustoFileContent)
+    {
+        var command = RemoveComments(kustoFileContent).TrimStart();
+
+        return command.StartsWith(".show", StringComparison.OrdinalIgnoreCase) &&
+               command.IndexOf("<|", StringComparison.Ordinal) < 0;
+    }
+
+    /// <summary>
     /// Removes single-line and multi-line comments from Kusto content.
     /// </summary>
     private static string RemoveComments(string content)

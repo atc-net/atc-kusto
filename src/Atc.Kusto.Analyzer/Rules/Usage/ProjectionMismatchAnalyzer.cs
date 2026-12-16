@@ -71,7 +71,7 @@ public sealed class ProjectionMismatchAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        // Only analyze types with a result type (KustoQuery<T> or KustoStreamingQuery<T>)
+        // Only analyze types with a result type (KustoQuery<T>, KustoStreamingQuery<T> or KustoCommand<T>)
         var resultType = KustoAnalyzerHelper.GetResultType(namedTypeSymbol);
         if (resultType is null)
         {
@@ -116,12 +116,23 @@ public sealed class ProjectionMismatchAnalyzer : DiagnosticAnalyzer
             return;
         }
 
+        // In other commands, a project statement shapes a query inside the command and not the output
+        var isCommand = KustoAnalyzerHelper.IsCommandWithResult(namedTypeSymbol);
+        if (isCommand && !Parsing.KustoProjectionParser.IsShowCommandWithoutQuery(kustoContent))
+        {
+            return;
+        }
+
         // Try to parse final projection
         var projectedFields = Parsing.KustoProjectionParser.ParseFinalProjection(kustoContent);
         if (projectedFields is null)
         {
-            // No final project statement - report ATCK308
-            ReportMissingFinalProjection(context, location, namedTypeSymbol.Name);
+            // No final project statement - report ATCK308, except for a command: many return fixed columns
+            if (!isCommand)
+            {
+                ReportMissingFinalProjection(context, location, namedTypeSymbol.Name);
+            }
+
             return;
         }
 

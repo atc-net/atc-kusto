@@ -2,7 +2,7 @@
 
 ## Cause
 
-A property in the result type `T` of `KustoQuery<T>` or `KustoStreamingQuery<T>` is not included in the `| project` statement of the `.kusto` file.
+A property in the result type `T` of `KustoQuery<T>`, `KustoStreamingQuery<T>` or `KustoCommand<T>` is not included in the `| project` statement of the `.kusto` file.
 
 ## Rule description
 
@@ -11,7 +11,7 @@ When creating Kusto queries that return typed results, it's best practice to pro
 This is an **informational** rule because missing projections don't cause runtime errors - they simply result in default values.
 
 This rule only applies when:
-1. The class inherits from `KustoQuery<T>` or `KustoStreamingQuery<T>`
+1. The class inherits from `KustoQuery<T>`, `KustoStreamingQuery<T>` or `KustoCommand<T>`
 2. The `.kusto` file ends with a `| project` statement (final projection)
 
 ## How to fix violations

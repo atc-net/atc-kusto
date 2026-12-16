@@ -536,4 +536,281 @@ public sealed class ProjectionMismatchAnalyzerTests
 
         await test.RunAsync(TestContext.Current.CancellationToken);
     }
+
+    [Fact]
+    public async Task NoDiagnostic_WhenACommandWithAResultHasNoFinalProjection()
+    {
+        // Arrange
+        const string code = """
+                            namespace Atc.Kusto;
+
+                            public abstract record KustoScript
+                            {
+                                public virtual string GetQueryText() => string.Empty;
+                            }
+
+                            public abstract record KustoCommand : KustoScript;
+                            public abstract record KustoCommand<T> : KustoScript;
+                            public abstract record KustoQuery<T> : KustoScript;
+
+                            public record TableInfo(string TableName, string Folder);
+
+                            public record ShowTablesCommand : KustoCommand<TableInfo>;
+                            """;
+
+        const string kustoFileContent = """
+                                        .show tables
+                                        """;
+
+        var test = new CSharpAnalyzerTest<ProjectionMismatchAnalyzer, DefaultVerifier>
+        {
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net100,
+            TestCode = code,
+        };
+
+        test.TestState.AdditionalFiles.Add(("/0/Test0.kusto", kustoFileContent));
+
+        // Act & Assert
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task ReportsDiagnostic_WhenAQueryHasNoFinalProjection_NextToACommandBaseType()
+    {
+        // Arrange
+        const string code = """
+                            namespace Atc.Kusto;
+
+                            public abstract record KustoScript
+                            {
+                                public virtual string GetQueryText() => string.Empty;
+                            }
+
+                            public abstract record KustoCommand : KustoScript;
+                            public abstract record KustoCommand<T> : KustoScript;
+                            public abstract record KustoQuery<T> : KustoScript;
+
+                            public record TableInfo(string TableName, string Folder);
+
+                            public record {|#0:TablesQuery|} : KustoQuery<TableInfo>;
+                            """;
+
+        const string kustoFileContent = """
+                                        Tables
+                                        """;
+
+        var test = new CSharpAnalyzerTest<ProjectionMismatchAnalyzer, DefaultVerifier>
+        {
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net100,
+            TestCode = code,
+        };
+
+        test.TestState.AdditionalFiles.Add(("/0/Test0.kusto", kustoFileContent));
+
+        test.ExpectedDiagnostics.Add(
+            new DiagnosticResult("ATCK308", DiagnosticSeverity.Info)
+                .WithLocation(0)
+                .WithArguments("TablesQuery"));
+
+        // Act & Assert
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task ReportsDiagnostic_WhenACommandProjectsAFieldThatIsNotInTheResult()
+    {
+        // Arrange
+        const string code = """
+                            namespace Atc.Kusto;
+
+                            public abstract record KustoScript
+                            {
+                                public virtual string GetQueryText() => string.Empty;
+                            }
+
+                            public abstract record KustoCommand : KustoScript;
+                            public abstract record KustoCommand<T> : KustoScript;
+                            public abstract record KustoQuery<T> : KustoScript;
+
+                            public record TableInfo(string TableName, string Folder);
+
+                            public record {|#0:ShowTablesCommand|} : KustoCommand<TableInfo>;
+                            """;
+
+        const string kustoFileContent = """
+                                        .show tables
+                                        | project TableName, Folder, DocString
+                                        """;
+
+        var test = new CSharpAnalyzerTest<ProjectionMismatchAnalyzer, DefaultVerifier>
+        {
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net100,
+            TestCode = code,
+        };
+
+        test.TestState.AdditionalFiles.Add(("/0/Test0.kusto", kustoFileContent));
+
+        test.ExpectedDiagnostics.Add(
+            new DiagnosticResult("ATCK306", DiagnosticSeverity.Error)
+                .WithLocation(0)
+                .WithArguments("DocString", "TableInfo"));
+
+        // Act & Assert
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task ReportsDiagnostic_WhenACommandDoesNotProjectAResultProperty()
+    {
+        // Arrange
+        const string code = """
+                            namespace Atc.Kusto;
+
+                            public abstract record KustoScript
+                            {
+                                public virtual string GetQueryText() => string.Empty;
+                            }
+
+                            public abstract record KustoCommand : KustoScript;
+                            public abstract record KustoCommand<T> : KustoScript;
+                            public abstract record KustoQuery<T> : KustoScript;
+
+                            public record TableInfo(string TableName, string Folder);
+
+                            public record {|#0:ShowTablesCommand|} : KustoCommand<TableInfo>;
+                            """;
+
+        const string kustoFileContent = """
+                                        .show tables
+                                        | project TableName
+                                        """;
+
+        var test = new CSharpAnalyzerTest<ProjectionMismatchAnalyzer, DefaultVerifier>
+        {
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net100,
+            TestCode = code,
+        };
+
+        test.TestState.AdditionalFiles.Add(("/0/Test0.kusto", kustoFileContent));
+
+        test.ExpectedDiagnostics.Add(
+            new DiagnosticResult("ATCK307", DiagnosticSeverity.Info)
+                .WithLocation(0)
+                .WithArguments("Folder", "TableInfo"));
+
+        // Act & Assert
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task NoDiagnostic_WhenACommandHasNoResult()
+    {
+        // Arrange
+        const string code = """
+                            namespace Atc.Kusto;
+
+                            public abstract record KustoScript
+                            {
+                                public virtual string GetQueryText() => string.Empty;
+                            }
+
+                            public abstract record KustoCommand : KustoScript;
+                            public abstract record KustoCommand<T> : KustoScript;
+                            public abstract record KustoQuery<T> : KustoScript;
+
+                            public record TableInfo(string TableName, string Folder);
+
+                            public record DropTablesCommand : KustoCommand;
+                            """;
+
+        const string kustoFileContent = """
+                                        .show tables
+                                        | project Something
+                                        """;
+
+        var test = new CSharpAnalyzerTest<ProjectionMismatchAnalyzer, DefaultVerifier>
+        {
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net100,
+            TestCode = code,
+        };
+
+        test.TestState.AdditionalFiles.Add(("/0/Test0.kusto", kustoFileContent));
+
+        // Act & Assert
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Theory]
+    [InlineData(".set-or-append DailyTotals <|\n    Source\n    | project Day, Total")]
+    [InlineData(".create-or-alter function Totals() {\n    Source\n    | project Day, Total\n}")]
+    [InlineData(".show queryplan <|\n    Source\n    | project Day, Total")]
+    public async Task NoDiagnostic_WhenTheProjectionIsNotTheOutputOfTheCommand(
+        string kustoFileContent)
+    {
+        // Arrange
+        const string code = """
+                            namespace Atc.Kusto;
+
+                            public abstract record KustoScript
+                            {
+                                public virtual string GetQueryText() => string.Empty;
+                            }
+
+                            public abstract record KustoCommand<T> : KustoScript;
+
+                            public record ResultRow(string TableName);
+
+                            public record SampleCommand : KustoCommand<ResultRow>;
+                            """;
+
+        var test = new CSharpAnalyzerTest<ProjectionMismatchAnalyzer, DefaultVerifier>
+        {
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net100,
+            TestCode = code,
+        };
+
+        test.TestState.AdditionalFiles.Add(("/0/Test0.kusto", kustoFileContent));
+
+        // Act & Assert
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Theory]
+    [InlineData("// Lists <| the tables\n.show tables\n| project TableName, Day")]
+    [InlineData("/* Lists the tables */\n\n  .SHOW tables\n| project TableName, Day")]
+    public async Task ReportsDiagnostic_WhenAShowCommandStartsWithAComment(
+        string kustoFileContent)
+    {
+        // Arrange
+        const string code = """
+                            namespace Atc.Kusto;
+
+                            public abstract record KustoScript
+                            {
+                                public virtual string GetQueryText() => string.Empty;
+                            }
+
+                            public abstract record KustoCommand<T> : KustoScript;
+
+                            public record ResultRow(string TableName);
+
+                            public record {|#0:SampleCommand|} : KustoCommand<ResultRow>;
+                            """;
+
+        var test = new CSharpAnalyzerTest<ProjectionMismatchAnalyzer, DefaultVerifier>
+        {
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net100,
+            TestCode = code,
+        };
+
+        test.TestState.AdditionalFiles.Add(("/0/Test0.kusto", kustoFileContent));
+
+        test.ExpectedDiagnostics.Add(
+            new DiagnosticResult("ATCK306", DiagnosticSeverity.Error)
+                .WithLocation(0)
+                .WithArguments("Day", "ResultRow"));
+
+        // Act & Assert
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
 }

@@ -15,6 +15,8 @@ It's best practice to end queries with an explicit `| project` statement that de
 
 This is an **informational** rule that encourages best practices. Queries without final projections will still work if the result type properties match the actual column names.
 
+The rule does not apply to a `KustoCommand<T>`, because many management commands return fixed columns and need no `| project`. When a `.show` command does end with one, [ATCK306](ATCK306.md), [ATCK307](ATCK307.md) and [ATCK309](ATCK309.md) check it like a query's. In other commands, such as `.set-or-append X <| ...`, the `| project` belongs to the query inside the command, so it isn't checked.
+
 ## How to fix violations
 
 Add a `| project` statement as the final operation in the query:
