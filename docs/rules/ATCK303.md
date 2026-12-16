@@ -18,11 +18,13 @@ The following table shows the expected C# to Kusto type mappings:
 | `int`      | `int`      |
 | `string`   | `string`   |
 | `DateTime` | `datetime` |
+| `DateTimeOffset` (sent in UTC) | `datetime` |
 | `bool`     | `bool`     |
 | `double`   | `real`     |
 | `decimal`  | `decimal`  |
 | `Guid`     | `guid`     |
 | `TimeSpan` | `timespan` |
+| An enum (sent as its name) | `string` |
 | Any other type, e.g. `IReadOnlyList<string>`, `string[]`, `Dictionary<string, string>`, a record or class | `dynamic` |
 
 **Note**: Nullable C# types (e.g., `long?`, `string?`) are allowed and will be treated as their underlying types for validation purposes. Parameters with default values in Kusto are also acceptable regardless of C# nullability.

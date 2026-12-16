@@ -178,7 +178,8 @@ public sealed class KustoParameterMismatchAnalyzer : DiagnosticAnalyzer
                 parameters.Add(new CSharpParameter(
                     param.Name,
                     GetCSharpTypeName(type),
-                    IsSentAsDynamic(type)));
+                    IsSentAsDynamic(type),
+                    type.TypeKind is TypeKind.Enum));
             }
         }
 
@@ -250,6 +251,12 @@ public sealed class KustoParameterMismatchAnalyzer : DiagnosticAnalyzer
             return csharpParameter.SentAsDynamic;
         }
 
+        // Atc.Kusto sends an enum as its name.
+        if (csharpParameter.IsEnum)
+        {
+            return kustoType.Equals("string", StringComparison.OrdinalIgnoreCase);
+        }
+
         var csharpType = csharpParameter.TypeName;
 
         // Type mapping: C# -> Kusto
@@ -259,6 +266,7 @@ public sealed class KustoParameterMismatchAnalyzer : DiagnosticAnalyzer
             { "int", "int" },
             { "string", "string" },
             { nameof(DateTime), "datetime" },
+            { nameof(DateTimeOffset), "datetime" },
             { "bool", "bool" },
             { "double", "real" },
             { "decimal", "decimal" },
@@ -280,11 +288,13 @@ public sealed class KustoParameterMismatchAnalyzer : DiagnosticAnalyzer
         public CSharpParameter(
             string name,
             string typeName,
-            bool isSentAsDynamic)
+            bool isSentAsDynamic,
+            bool isEnum)
         {
             Name = name;
             TypeName = typeName;
             SentAsDynamic = isSentAsDynamic;
+            IsEnum = isEnum;
         }
 
         public string Name { get; }
@@ -292,5 +302,7 @@ public sealed class KustoParameterMismatchAnalyzer : DiagnosticAnalyzer
         public string TypeName { get; }
 
         public bool SentAsDynamic { get; }
+
+        public bool IsEnum { get; }
     }
 }
