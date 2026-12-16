@@ -1328,7 +1328,7 @@ Query options can be set per call with `AtcQueryOptions` (for `ExecuteQuery`) or
 
 | Option | Kusto request property | What it does |
 | --- | --- | --- |
-| `QueryTimeout` | `servertimeout` | How long the cluster runs the query before it times out. Default: the cluster's default, about 4 minutes. |
+| `QueryTimeout` | `servertimeout` | How long the cluster runs the query before it times out. Default: the cluster's default, about 4 minutes. Must be more than zero and at most 1 hour, the longest timeout Kusto allows; any other value throws `ArgumentOutOfRangeException` before the query is sent. |
 | `QueryTakeMaxRecords` | `query_take_max_records` | Returns at most this many rows. The rest is dropped silently, without an error. |
 | `NoTruncation` | `notruncation` | Lifts the result limit of 500,000 rows or 64 MB. |
 | `TruncationMaxRecords` | `truncationmaxrecords` | Changes the row limit. |
@@ -1377,7 +1377,7 @@ await foreach (var row in processor.ExecuteStreamingQuery(new LargeDataQuery(), 
 
 | Option | Kusto request property | What it does |
 | --- | --- | --- |
-| `CommandTimeout` | `servertimeout` | How long the cluster runs the command before it times out. Default: the Kusto default for management commands, 10 minutes. At most 1 hour. |
+| `CommandTimeout` | `servertimeout` | How long the cluster runs the command before it times out. Default: the Kusto default for management commands, 10 minutes. Must be more than zero and at most 1 hour, the longest timeout Kusto allows; any other value throws `ArgumentOutOfRangeException` before the command is sent. |
 | `LogQueryParameters` | `query_log_query_parameters` | Logs the values of the command's query parameters. `.show commands` and `.show commands-and-queries` then show them under `Parameters` in the `ClientRequestProperties` column; without it they show `*****`. Default `false`. The values are stored on the cluster, so leave it off for sensitive parameters. |
 | `ThrottledRetryDelays` | | How long to wait before each retry when the cluster throttles the command. Default `null`: the command is sent once. See [Retrying throttled commands](#retrying-throttled-commands). |
 
@@ -1475,6 +1475,8 @@ var teams = reader.ReadObjects<Team>(serializerOptions);
 ```
 
 `ReadObjects<T>` requires the serializer settings and applies their `PropertyNamingPolicy` to the column names, which `MapDataRow<T>` did not.
+
+**`QueryTimeout` is checked.** In 4.x, the cluster lowered a longer timeout to 1 hour without an error, and used 1 hour for a negative one. Now a `QueryTimeout` that is zero, negative or above 1 hour throws `ArgumentOutOfRangeException` before the query is sent. Set it to 1 hour or less, or leave it `null` for the cluster's default.
 
 ## Upgrading to 4.0
 

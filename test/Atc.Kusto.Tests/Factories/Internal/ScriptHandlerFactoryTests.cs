@@ -96,6 +96,44 @@ public sealed class ScriptHandlerFactoryTests
             .WithMessage("*ThrottledRetryDelays*");
     }
 
+    [Theory]
+    [InlineAutoNSubstituteData(0)]
+    [InlineAutoNSubstituteData(-5)]
+    [InlineAutoNSubstituteData(3601)]
+    internal void Create_Command_Throws_When_The_Timeout_Is_Not_Between_Zero_And_One_Hour(
+        int timeoutInSeconds,
+        IKustoCommand command)
+    {
+        // Arrange
+        var options = new AtcCommandOptions { CommandTimeout = TimeSpan.FromSeconds(timeoutInSeconds) };
+
+        // Act
+        var act = () => sut.Create(command, options: options);
+
+        // Assert
+        act.Should()
+            .Throw<ArgumentOutOfRangeException>()
+            .WithParameterName("options")
+            .WithMessage("*CommandTimeout*");
+    }
+
+    [Theory]
+    [InlineAutoNSubstituteData(1)]
+    [InlineAutoNSubstituteData(3600)]
+    internal void Create_Command_Accepts_A_Timeout_Up_To_One_Hour(
+        int timeoutInSeconds,
+        IKustoCommand command)
+    {
+        // Arrange
+        var options = new AtcCommandOptions { CommandTimeout = TimeSpan.FromSeconds(timeoutInSeconds) };
+
+        // Act
+        var actual = sut.Create(command, options: options);
+
+        // Assert
+        actual.Should().BeOfType<SimpleCommandHandler>();
+    }
+
     [Theory, AutoNSubstituteData]
     internal void Create_Query_ShouldReturnSimpleQueryHandler(
         IKustoQuery<int> query)
@@ -248,5 +286,85 @@ public sealed class ScriptHandlerFactoryTests
         query
             .Received(1)
             .ReadResult(reader, connectionOptions.SerializerOptions);
+    }
+
+    [Theory]
+    [InlineAutoNSubstituteData(0)]
+    [InlineAutoNSubstituteData(-5)]
+    [InlineAutoNSubstituteData(3601)]
+    internal void Create_Query_Throws_When_The_Timeout_Is_Not_Between_Zero_And_One_Hour(
+        int timeoutInSeconds,
+        IKustoQuery<int> query)
+    {
+        // Arrange
+        var options = new AtcQueryOptions { QueryTimeout = TimeSpan.FromSeconds(timeoutInSeconds) };
+
+        // Act
+        var act = () => sut.Create(query, options: options);
+
+        // Assert
+        act.Should()
+            .Throw<ArgumentOutOfRangeException>()
+            .WithParameterName("options")
+            .WithMessage("*QueryTimeout*");
+    }
+
+    [Theory]
+    [InlineAutoNSubstituteData(0)]
+    [InlineAutoNSubstituteData(-5)]
+    [InlineAutoNSubstituteData(3601)]
+    internal void Create_StreamingQuery_Throws_When_The_Timeout_Is_Not_Between_Zero_And_One_Hour(
+        int timeoutInSeconds,
+        IKustoStreamingQuery<int> query)
+    {
+        // Arrange
+        var options = new AtcStreamingQueryOptions { QueryTimeout = TimeSpan.FromSeconds(timeoutInSeconds) };
+
+        // Act
+        var act = () => sut.Create(query, options: options);
+
+        // Assert
+        act.Should()
+            .Throw<ArgumentOutOfRangeException>()
+            .WithParameterName("options")
+            .WithMessage("*QueryTimeout*");
+    }
+
+    [Theory]
+    [InlineAutoNSubstituteData(0)]
+    [InlineAutoNSubstituteData(-5)]
+    [InlineAutoNSubstituteData(3601)]
+    internal void CreateBuffered_Throws_When_The_Timeout_Is_Not_Between_Zero_And_One_Hour(
+        int timeoutInSeconds,
+        IKustoStreamingQuery<int> query)
+    {
+        // Arrange
+        var options = new AtcStreamingQueryOptions { QueryTimeout = TimeSpan.FromSeconds(timeoutInSeconds) };
+
+        // Act
+        var act = () => sut.CreateBuffered(query, options: options);
+
+        // Assert
+        act.Should()
+            .Throw<ArgumentOutOfRangeException>()
+            .WithParameterName("options")
+            .WithMessage("*QueryTimeout*");
+    }
+
+    [Theory]
+    [InlineAutoNSubstituteData(1)]
+    [InlineAutoNSubstituteData(3600)]
+    internal void Create_Query_Accepts_A_Timeout_Up_To_One_Hour(
+        int timeoutInSeconds,
+        IKustoQuery<int> query)
+    {
+        // Arrange
+        var options = new AtcQueryOptions { QueryTimeout = TimeSpan.FromSeconds(timeoutInSeconds) };
+
+        // Act
+        var actual = sut.Create(query, options: options);
+
+        // Assert
+        actual.Should().BeOfType<SimpleQueryHandler<int>>();
     }
 }
