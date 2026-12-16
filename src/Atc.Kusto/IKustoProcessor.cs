@@ -49,7 +49,8 @@ public interface IKustoProcessor
     /// it waits to be retried, or the command fails while it is cancelled.
     /// </exception>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// Thrown when <see cref="AtcCommandOptions.ThrottledRetryDelays"/> has a negative wait.
+    /// Thrown when <see cref="AtcCommandOptions.CommandTimeout"/> is not more than zero and at most 1 hour,
+    /// or <see cref="AtcCommandOptions.ThrottledRetryDelays"/> has a negative wait.
     /// </exception>
     Task ExecuteCommand(
         IKustoCommand command,
@@ -93,6 +94,9 @@ public interface IKustoProcessor
     /// <see cref="SemanticException"/> for an unknown column, or a <see cref="KustoServiceException"/> when the
     /// cluster can't be reached. Not always: a query that is cancelled on the cluster fails with the SDK's
     /// <c>UtilsException</c>, and a result that can't be mapped with a <see cref="System.Text.Json.JsonException"/>.
+    /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// Thrown when <see cref="AtcQueryOptionsBase.QueryTimeout"/> is not more than zero and at most 1 hour.
     /// </exception>
     /// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is cancelled.</exception>
     Task<T?> ExecuteQuery<T>(
@@ -172,6 +176,9 @@ public interface IKustoProcessor
     /// A task representing the asynchronous operation. The task result contains a <see cref="StreamingQueryResult{T}"/>
     /// with the rows and additional frame data, or null if no result is available.
     /// </returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// Thrown when <see cref="AtcQueryOptionsBase.QueryTimeout"/> is not more than zero and at most 1 hour.
+    /// </exception>
     /// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is cancelled.</exception>
     Task<StreamingQueryResult<T>?> ExecuteBufferedStreamingQuery<T>(
         IKustoStreamingQuery<T> query,
@@ -205,6 +212,9 @@ public interface IKustoProcessor
     /// <returns>
     /// An asynchronous stream of rows mapped to type <typeparamref name="T"/>.
     /// </returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// Thrown when <see cref="AtcQueryOptionsBase.QueryTimeout"/> is not more than zero and at most 1 hour.
+    /// </exception>
     /// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is cancelled.</exception>
     IAsyncEnumerable<T> ExecuteStreamingQuery<T>(
         IKustoStreamingQuery<T> query,

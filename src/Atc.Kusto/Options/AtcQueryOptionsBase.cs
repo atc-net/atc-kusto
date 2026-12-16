@@ -6,6 +6,10 @@ public abstract class AtcQueryOptionsBase
     /// Gets or sets the server-side query timeout.
     /// Default is null (uses Kusto server default of ~4 minutes).
     /// </summary>
+    /// <remarks>
+    /// Must be more than zero and at most 1 hour, the longest timeout Kusto allows. Any other value throws
+    /// <see cref="ArgumentOutOfRangeException"/> before the query is sent.
+    /// </remarks>
     public TimeSpan? QueryTimeout { get; set; }
 
     /// <summary>

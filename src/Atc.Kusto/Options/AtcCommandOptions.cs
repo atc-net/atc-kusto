@@ -7,8 +7,12 @@ public class AtcCommandOptions
 {
     /// <summary>
     /// Gets or sets how long the cluster runs the command before it times out (the <c>servertimeout</c> request property).
-    /// Default is <see langword="null"/>, which uses the Kusto default for management commands of 10 minutes. At most 1 hour.
+    /// Default is <see langword="null"/>, which uses the Kusto default for management commands of 10 minutes.
     /// </summary>
+    /// <remarks>
+    /// Must be more than zero and at most 1 hour, the longest timeout Kusto allows. Any other value throws
+    /// <see cref="ArgumentOutOfRangeException"/> before the command is sent.
+    /// </remarks>
     public TimeSpan? CommandTimeout { get; set; }
 
     /// <summary>

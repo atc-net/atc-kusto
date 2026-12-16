@@ -6,6 +6,11 @@ internal sealed class ScriptHandlerFactory : IScriptHandlerFactory
     private static readonly TimeSpan MinPagedResultExpiration = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan MaxPagedResultExpiration = TimeSpan.FromHours(24);
 
+    /// <summary>
+    /// The longest timeout Kusto allows. The cluster lowers a longer one to this without an error.
+    /// </summary>
+    private static readonly TimeSpan MaxServerTimeout = TimeSpan.FromHours(1);
+
     private readonly ILoggerFactory loggerFactory;
     private readonly ResiliencePipeline resiliencePipeline;
     private readonly IQueryIdProvider queryIdProvider;
@@ -31,7 +36,8 @@ internal sealed class ScriptHandlerFactory : IScriptHandlerFactory
 
     /// <inheritdoc />
     /// <exception cref="ArgumentOutOfRangeException">
-    /// Thrown when <see cref="AtcCommandOptions.ThrottledRetryDelays"/> has a negative wait.
+    /// Thrown when <see cref="AtcCommandOptions.CommandTimeout"/> is not more than zero and at most 1 hour,
+    /// or <see cref="AtcCommandOptions.ThrottledRetryDelays"/> has a negative wait.
     /// </exception>
     public IScriptHandler Create(
         IKustoCommand command,
@@ -40,19 +46,10 @@ internal sealed class ScriptHandlerFactory : IScriptHandlerFactory
         AtcCommandOptions? options = null)
     {
         options ??= new AtcCommandOptions();
-
-        if (options.ThrottledRetryDelays?.Any(delay => delay < TimeSpan.Zero) == true)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(options),
-                $"{nameof(AtcCommandOptions.ThrottledRetryDelays)} can't have a negative wait.");
-        }
+        ValidateCommandOptions(options);
 
         return new SimpleCommandHandler(
-            CommandRetryPipeline.Create(
-                options.ThrottledRetryDelays,
-                timeProvider,
-                loggerFactory.CreateLogger<ResiliencePipeline>()),
+            CreateCommandRetryPipeline(options),
             clientProvider.GetAdminClient(
                 connectionName,
                 databaseName),
@@ -61,6 +58,9 @@ internal sealed class ScriptHandlerFactory : IScriptHandlerFactory
     }
 
     /// <inheritdoc />
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// Thrown when <see cref="AtcQueryOptionsBase.QueryTimeout"/> is not more than zero and at most 1 hour.
+    /// </exception>
     public IScriptHandler<T> Create<T>(
         IKustoQuery<T> query,
         string? connectionName = null,
@@ -68,6 +68,7 @@ internal sealed class ScriptHandlerFactory : IScriptHandlerFactory
         AtcQueryOptions? options = null)
     {
         options ??= new AtcQueryOptions();
+        ValidateQueryOptions(options);
 
         return new SimpleQueryHandler<T>(
             loggerFactory.CreateLogger<SimpleQueryHandler<T>>(),
@@ -130,6 +131,9 @@ internal sealed class ScriptHandlerFactory : IScriptHandlerFactory
     }
 
     /// <inheritdoc />
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// Thrown when <see cref="AtcQueryOptionsBase.QueryTimeout"/> is not more than zero and at most 1 hour.
+    /// </exception>
     public IScriptHandler<StreamingQueryResult<T>?> CreateBuffered<T>(
         IKustoStreamingQuery<T> query,
         string? connectionName = null,
@@ -137,6 +141,7 @@ internal sealed class ScriptHandlerFactory : IScriptHandlerFactory
         AtcStreamingQueryOptions? options = null)
     {
         options ??= new AtcStreamingQueryOptions();
+        ValidateQueryOptions(options);
 
         return new BufferedStreamingQueryHandler<T>(
             loggerFactory.CreateLogger<BufferedStreamingQueryHandler<T>>(),
@@ -152,6 +157,9 @@ internal sealed class ScriptHandlerFactory : IScriptHandlerFactory
     }
 
     /// <inheritdoc />
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// Thrown when <see cref="AtcQueryOptionsBase.QueryTimeout"/> is not more than zero and at most 1 hour.
+    /// </exception>
     public IStreamingScriptHandler<T?> Create<T>(
         IKustoStreamingQuery<T> query,
         string? connectionName = null,
@@ -159,6 +167,7 @@ internal sealed class ScriptHandlerFactory : IScriptHandlerFactory
         AtcStreamingQueryOptions? options = null)
     {
         options ??= new AtcStreamingQueryOptions();
+        ValidateQueryOptions(options);
 
         return new StreamingQueryHandler<T?>(
             loggerFactory.CreateLogger<StreamingQueryHandler<T?>>(),
@@ -172,6 +181,58 @@ internal sealed class ScriptHandlerFactory : IScriptHandlerFactory
             GetSerializerOptions(connectionName),
             options);
     }
+
+    /// <summary>
+    /// Checks the options before anything is sent to the cluster.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// Thrown when <see cref="AtcCommandOptions.CommandTimeout"/> is not more than zero and at most 1 hour,
+    /// or <see cref="AtcCommandOptions.ThrottledRetryDelays"/> has a negative wait.
+    /// </exception>
+    private static void ValidateCommandOptions(AtcCommandOptions options)
+    {
+        if (!IsValidServerTimeout(options.CommandTimeout))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                $"{nameof(AtcCommandOptions.CommandTimeout)} must be more than zero and at most 1 hour, but was {options.CommandTimeout}.");
+        }
+
+        if (options.ThrottledRetryDelays?.Any(delay => delay < TimeSpan.Zero) == true)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                $"{nameof(AtcCommandOptions.ThrottledRetryDelays)} can't have a negative wait.");
+        }
+    }
+
+    /// <inheritdoc cref="ValidateCommandOptions" path="/summary" />
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// Thrown when <see cref="AtcQueryOptionsBase.QueryTimeout"/> is not more than zero and at most 1 hour.
+    /// </exception>
+    private static void ValidateQueryOptions(AtcQueryOptionsBase options)
+    {
+        if (!IsValidServerTimeout(options.QueryTimeout))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                $"{nameof(AtcQueryOptionsBase.QueryTimeout)} must be more than zero and at most 1 hour, but was {options.QueryTimeout}.");
+        }
+    }
+
+    private static bool IsValidServerTimeout(TimeSpan? timeout)
+        => timeout is null ||
+           (timeout > TimeSpan.Zero && timeout <= MaxServerTimeout);
+
+    /// <summary>
+    /// Creates the pipeline that retries the command when the cluster throttles it.
+    /// </summary>
+    private ResiliencePipeline CreateCommandRetryPipeline(
+        AtcCommandOptions options)
+        => CommandRetryPipeline.Create(
+            options.ThrottledRetryDelays,
+            timeProvider,
+            loggerFactory.CreateLogger<ResiliencePipeline>());
 
     /// <summary>
     /// Gets <see cref="AtcKustoOptions.PagedResultExpiration"/> of the connection.
