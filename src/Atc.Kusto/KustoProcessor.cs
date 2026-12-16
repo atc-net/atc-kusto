@@ -47,6 +47,32 @@ public sealed class KustoProcessor : IKustoProcessor
     }
 
     /// <inheritdoc />
+    public Task<T?> ExecuteCommand<T>(
+        IKustoCommand<T> command,
+        CancellationToken cancellationToken = default)
+        => ExecuteCommand(
+            command,
+            options: null,
+            cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<T?> ExecuteCommand<T>(
+        IKustoCommand<T> command,
+        AtcCommandOptions? options,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return await factory
+            .Create(
+                command,
+                ConnectionName,
+                DatabaseName,
+                options)
+            .Execute(cancellationToken);
+    }
+
+    /// <inheritdoc />
     public Task<T?> ExecuteQuery<T>(
         IKustoQuery<T> query,
         CancellationToken cancellationToken = default)

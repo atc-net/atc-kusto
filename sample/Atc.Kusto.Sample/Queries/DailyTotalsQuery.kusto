@@ -1,0 +1,3 @@
+SampleDailyTotals
+| project Day, DeviceId, Total
+| order by Day asc, DeviceId asc

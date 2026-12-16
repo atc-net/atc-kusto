@@ -30,11 +30,12 @@ The solution targets .NET 10 (`net10.0`, set in `Directory.Build.props`); the an
 
 1. **Kusto Scripts**: Queries/commands are embedded `.kusto` resources paired with C# records inheriting from:
    - `KustoCommand` - Commands with no output
+   - `KustoCommand<T>` - Commands returning rows (`KustoDatabaseScriptCommand` is the built-in one for `.execute database script`)
    - `KustoQuery<T>` - Queries returning results
    - `KustoStreamingQuery<T>` - Streaming large result sets
 
 2. **Handler Pattern**: `src/Atc.Kusto/Handlers/Internal/`
-   - `SimpleQueryHandler` / `SimpleCommandHandler` - Standard execution
+   - `SimpleQueryHandler` / `SimpleCommandHandler` / `SimpleCommandHandler<T>` - Standard execution; both command handlers send through `CommandRunner`
    - `StreamingQueryHandler` / `BufferedStreamingQueryHandler` - Streaming support
    - `ExistingPagedStoredQueryHandler` / `NewPagedStoredQueryHandler` - Pagination
 
