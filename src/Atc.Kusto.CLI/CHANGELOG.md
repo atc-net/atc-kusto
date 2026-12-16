@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.1](https://github.com/atc-net/atc-kusto/compare/atc-kusto-cli@v4.1.0...atc-kusto-cli@v4.1.1) (2026-12-16)
+
+
+### Upgrades
+
+* **deps:** pin microsoft.bcl.cryptography to patch vulnerability ([57942f8](https://github.com/atc-net/atc-kusto/commit/57942f81452546c07f27188084bb4373fb735837))
+
 ## [4.1.0](https://github.com/atc-net/atc-kusto/compare/atc-kusto-cli@v4.0.0...atc-kusto-cli@v4.1.0) (2026-12-09)
 
 
